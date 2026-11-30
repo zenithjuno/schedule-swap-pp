@@ -1,27 +1,37 @@
 /* Preview UI — shell + boot. Loaded last. */
 (function(){
   'use strict';
-  var A=window.APP, S=A.S, STORE=A.STORE, h=A.h;
+  var A=window.APP, S=A.S, STORE=A.STORE, h=A.h, ui=A.ui;
   A.pristine='<!DOCTYPE html>\n'+document.documentElement.outerHTML;   // untouched markup, for the ready-file export
   var TITLE=document.title;
 
   A.renderShell=function(){
-    var sem=A.sem(), box=document.getElementById('sideFoot'), ds=S.daysSince(STORE.data.lastBackupAt), n=A.route.name;
+    var sem=A.sem(), box=document.getElementById('topCtx'), ds=S.daysSince(STORE.data.lastBackupAt), n=A.route.name;
     if(n!=='pick') document.body.classList.remove('det-open');
     // the form prints full-bleed page images; everything else keeps the normal margins
     var ps=document.getElementById('pageStyle');
     if(n==='form' && !ps){ ps=document.createElement('style'); ps.id='pageStyle'; ps.textContent='@media print{@page{size:A4;margin:0}}'; document.head.appendChild(ps); }
     else if(n!=='form' && ps) ps.remove();
     if(n!=='form' && n!=='timetable') document.title=TITLE;
-    document.body.classList.toggle('is-archived', !!(sem && sem.meta && sem.meta.archived));
-    box.innerHTML=(sem
-      ? '<span class="sem">ภาคเรียน '+h(sem.meta.label)+(sem.meta.archived?' <i>อ่านอย่างเดียว</i>':'')+'</span>'+
-        '<span class="'+((ds==null||ds>30)?'stale':'')+'">สำรองล่าสุด: '+(ds==null?'ยังไม่เคย':(ds===0?'วันนี้':ds+' วันที่แล้ว'))+'</span>'
-      : '<span class="sem">ยังไม่มีข้อมูล</span>')+
-      '<a href="legacy/">เว็บเดิม (legacy) ↗</a>';
+    var arch=!!(sem && sem.meta && sem.meta.archived);
+    document.body.classList.toggle('is-archived', arch);
+    // global context bar: the absent teacher can be changed from every page
+    var who='', hasT=!!(sem && sem.schedule && sem.schedule.length);
+    if(hasT){ A.ensureContext(); var t=ui.meId?A.teacher(ui.meId):null;
+      who='<button class="ctx-who" data-act="pickMe" title="เปลี่ยนครูผู้ลา"><span>ผู้ลา</span><strong>'+(t?h(t.name):'เลือกครู…')+'</strong>'+A.icon('chevDown')+'</button>'; }
+    var stale=!!sem && (ds==null || ds>30);
+    var bar=who+
+      (sem?'<span class="ctx-sem">ภาคเรียน '+S.esc(sem.meta.label)+(arch?' · <b>อ่านอย่างเดียว</b>':'')+'</span>':'<span class="ctx-sem">ยังไม่มีข้อมูล</span>')+
+      (stale?'<a class="ctx-backup" href="#data/out" title="สำรองล่าสุด: '+(ds==null?'ยังไม่เคยสำรอง':ds+' วันที่แล้ว')+' — กดเพื่อสำรองข้อมูล"><i aria-hidden="true"></i><span>'+(ds==null?'ยังไม่สำรอง':'สำรอง '+ds+' วันก่อน')+'</span></a>':'')+
+      '<a class="ctx-legacy" href="legacy/">เว็บเดิม ↗</a>';
+    box.innerHTML=bar;   // every data value above is escaped (h = S.esc)
+    // pending count on "รายการ": proposals and waiting approvals that involve the absent teacher (or everyone)
+    var nc=document.getElementById('navCount'), pend=0;
+    if(sem) A.live().forEach(function(e){ if(e.status!=='อนุมัติแล้ว' && !S.isFinished(e) && (!ui.meId || e.me_id===ui.meId || e.y_id===ui.meId)) pend++; });
+    nc.hidden=!pend; nc.textContent=pend||'';
     var ro=document.getElementById('roBar');
-    ro.hidden=!(sem && sem.meta && sem.meta.archived);
-    if(!ro.hidden) ro.innerHTML='กำลังดูภาคเรียน '+h(sem.meta.label)+' ที่เก็บไว้ (อ่านอย่างเดียว) — <a href="#data/sem">สลับกลับภาคเรียนปัจจุบัน</a>เพื่อบันทึกหรือแก้ไข';
+    ro.hidden=!arch;
+    if(!ro.hidden) ro.innerHTML='กำลังดูภาคเรียน '+S.esc(sem.meta.label)+' ที่เก็บไว้ (อ่านอย่างเดียว) — <a href="#data/sem">สลับกลับภาคเรียนปัจจุบัน</a>เพื่อบันทึกหรือแก้ไข';
   };
 
   STORE.load();

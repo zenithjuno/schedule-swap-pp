@@ -44,15 +44,15 @@
       var rounds=A.myRounds(tt.tid);
       var nPending=A.live().filter(function(e){ return e.status!=='อนุมัติแล้ว' && (e.me_id===tt.tid||e.y_id===tt.tid); }).length;
       document.title='ตารางสอน_'+tt.tid+'_'+S.todayISO();
-      var ctl='<section class="card no-print"><div class="tools">'+A.whoButton(tt.tid,'ttPick','ครู')+
+      var ctl='<section class="tt-ctl no-print"><div class="toolbar">'+A.whoButton(tt.tid,'ttPick','ผู้สอน')+
           '<div class="seg"><label><input type="radio" name="ttS" value="approved" data-chg="ttScope"'+(tt.scope==='approved'?' checked':'')+'><span>ตามที่อนุมัติแล้ว</span></label>'+
-          '<label><input type="radio" name="ttS" value="sim" data-chg="ttScope"'+(tt.scope==='sim'?' checked':'')+'><span>รวมข้อเสนอ (จำลอง)'+(nPending?' <i class="dot">'+nPending+'</i>':'')+'</span></label></div>'+
+          '<label><input type="radio" name="ttS" value="sim" data-chg="ttScope"'+(tt.scope==='sim'?' checked':'')+'><span>รวมข้อเสนอ (จำลอง)'+(nPending?' <i class="count-dot">'+nPending+'</i>':'')+'</span></label></div>'+
           (rounds.length?'<select class="sel" data-chg="ttRound" aria-label="รอบการลา"><option value="">ทุกสัปดาห์ที่มีการเปลี่ยน</option>'+
             rounds.map(function(r){ return '<option value="'+h(r.id)+'"'+(r.id===tt.roundId?' selected':'')+'>รอบ '+h(A.roundSpan(r))+(r.note?' · '+h(r.note):'')+'</option>'; }).join('')+'</select>':'')+
           '<span class="grow"></span><button class="btn btn-primary" data-act="print"'+(sel.length?'':' disabled')+'>'+icon('print')+'พิมพ์ / บันทึก PDF</button></div>'+
-        '<div class="wkchecks"><span class="lab">สัปดาห์</span>'+weeks.map(function(w){
+        '<div class="wkchecks"><span class="lab">สัปดาห์</span><div class="wkc-strip">'+weeks.map(function(w){
             var n=changed.indexOf(w)>=0;
-            return '<label class="wkc'+(n?' has':'')+'"><input type="checkbox" data-chg="ttWeek" data-week="'+w+'"'+(tt.weeks[w]?' checked':'')+'><span>'+h(A.span(w, S.ttAddDays(w,4)))+(w===cur?' · สัปดาห์นี้':'')+(n?'':' · ไม่มีการเปลี่ยน')+'</span></label>'; }).join('')+
+            return '<label class="wkc'+(n?' has':'')+(tt.weeks[w]?' on':'')+'"><input type="checkbox" data-chg="ttWeek" data-week="'+w+'"'+(tt.weeks[w]?' checked':'')+'><span class="wkc-d mono">'+h(A.span(w, S.ttAddDays(w,4)))+'</span><span class="wkc-r">'+h([w===cur?'สัปดาห์นี้':'', n?'มีการเปลี่ยน':'ไม่มีการเปลี่ยน'].filter(Boolean).join(' · '))+'</span></label>'; }).join('')+'</div>'+
           (weeks.length>1?'<button class="btn btn-sm btn-ghost" data-act="ttAll" data-on="1">เลือกทั้งหมด</button><button class="btn btn-sm btn-ghost" data-act="ttAll" data-on="0">ไม่เลือก</button>':'')+'</div>'+
         (tt.scope==='approved' && nPending?'<p class="hint">ครูคนนี้มีข้อเสนอที่ยังไม่อนุมัติ '+nPending+' รายการ ซึ่งยังไม่แสดงในตารางนี้ — เลือก “รวมข้อเสนอ (จำลอง)” เพื่อดูตารางก่อนอนุมัติ</p>':'')+
         '</section>';
@@ -72,7 +72,7 @@
      fields on the left are remembered per teacher (in the local store), so
      ตำแหน่ง / กลุ่มสาระ / ชื่อผู้ลงนาม are typed once. */
   var STORE=A.STORE, FD=window.FORMDOC;
-  var fm=A.fm={tid:'', built:false, args:'', inc:{'อนุมัติแล้ว':true,'รออนุมัติ':true,'เสนอ':true}, off:{}, logoImg:null, timer:0, saveT:0};
+  var fm=A.fm={tid:'', built:false, args:'', inc:{'อนุมัติแล้ว':true,'รออนุมัติ':true,'เสนอ':true}, off:{}, logoImg:null, timer:0, saveT:0, tab:1};
   var FIELDS=[['docDate','วันที่ทำเอกสาร','date'],['reqName','ชื่อผู้ขอ'],['pos','ตำแหน่ง','','เช่น ครู คศ.1'],['dept','กลุ่มสาระการเรียนรู้','','เช่น คณิตศาสตร์'],
     ['reason','มีความจำเป็น (เหตุผล)','wide','เช่น ไปราชการ'],['t1','ตั้งแต่เวลา','','08.30'],['t2','ถึงเวลา','','16.00'],
     ['headName','หัวหน้ากลุ่มสาระ'],['deputyName','รองผู้อำนวยการกลุ่มบริหารวิชาการ'],['asstName','ผู้ช่วยผู้อำนวยการ (เว้นว่างได้)'],
@@ -103,14 +103,16 @@
     host.innerHTML=
     '<header class="page-head no-print"><div><h1>ใบขอแลกคาบ</h1><p>แบบ พพ.1-1 หนึ่งหน้าต่อหนึ่งวันลา — ใช้ได้ตั้งแต่ยังเป็นข้อเสนอ ดาวน์โหลดเป็น PDF หรือ Word ได้</p></div></header>'+
     '<div class="no-print" id="formAudit"></div>'+
-    '<div class="formgrid"><div class="no-print">'+
-      '<section class="card form-ctl"><h2 class="card-h">รายการที่จะใส่ในใบ</h2>'+
+    '<div class="formgrid"><div class="no-print form-side">'+
+      '<div class="subtabs" role="tablist"><button class="subtab'+(fm.tab===2?'':' on')+'" role="tab" data-act="fmTab" data-tab="1" aria-selected="'+(fm.tab===2?'false':'true')+'">1. เลือกรายการ</button>'+
+        '<button class="subtab'+(fm.tab===2?' on':'')+'" role="tab" data-act="fmTab" data-tab="2" aria-selected="'+(fm.tab===2?'true':'false')+'">2. ข้อมูลผู้ลงนามและตรา</button></div>'+
+      '<section class="card form-ctl" id="fmTab1"'+(fm.tab===2?' hidden':'')+'><h2 class="card-h">รายการที่จะใส่ในใบ</h2>'+
         '<div class="tools"><span id="formWho"></span><span id="formRoundWrap"></span></div>'+
         '<div class="tools"><label class="fld inline"><span>วันที่ลา</span><input type="date" class="inp" id="formFrom" data-chg="fmRange"></label>'+
           '<label class="fld inline"><span>ถึง</span><input type="date" class="inp" id="formTo" data-chg="fmRange"></label></div>'+
         '<div class="tools"><span class="lab">รวมสถานะ</span>'+['อนุมัติแล้ว','รออนุมัติ','เสนอ'].map(function(s){ return '<label class="check"><input type="checkbox" data-chg="fmInc" value="'+s+'" checked> '+s+'</label>'; }).join('')+'</div>'+
         '<div id="formSwapList" class="fsw"></div></section>'+
-      '<section class="card"><h2 class="card-h">ข้อมูลในใบ</h2><div class="ffields">'+
+      '<section class="card" id="fmTab2"'+(fm.tab===2?'':' hidden')+'><h2 class="card-h">ข้อมูลในใบ</h2><div class="ffields">'+
         FIELDS.map(function(x){ return '<label class="fld'+(x[2]==='wide'?' wide':'')+'"><span>'+x[1]+'</span><input class="inp" id="ff_'+x[0]+'" data-inp="fmField" data-k="'+x[0]+'"'+(x[2]==='date'?' type="date"':'')+(x[3]?' placeholder="'+x[3]+'"':'')+' autocomplete="off"></label>'; }).join('')+'</div>'+
         '<div class="fduty"><span class="lab">งานหน้าที่อื่น</span>'+DUTY.map(function(d){
           return '<div class="rowline"><label class="check"><input type="checkbox" data-chg="fmDuty" data-k="'+d[0]+'" id="fd_'+d[0]+'"> มี'+d[1]+'</label><input class="inp" id="fd_'+d[0]+'To" data-inp="fmField" data-k="'+d[0]+'To" placeholder="มอบหมายให้"></div>'; }).join('')+
@@ -118,7 +120,7 @@
         '<div class="tools"><label class="btn btn-sm" for="logoInput">'+icon('up')+'เลือกรูปตราโรงเรียน…</label><input id="logoInput" type="file" accept="image/*" hidden data-chg="fmLogo">'+
           '<button class="btn btn-sm btn-ghost" data-act="fmLogoDel" id="logoDel" hidden>เอาตราออก</button><span class="hint" id="logoHint"></span></div>'+
         '<p class="hint">ตำแหน่ง กลุ่มสาระ ชื่อผู้ลงนาม และตรา ถูกจำไว้ในเครื่องนี้ (รวมอยู่ในไฟล์สำรอง) · วันที่ทำเอกสารและเหตุผลกรอกใหม่ทุกครั้ง</p></section>'+
-    '</div><div>'+
+    '</div><div class="form-preview">'+
       '<div class="tools no-print fbar"><button class="btn btn-primary" data-act="fmPdf">'+icon('down')+'ดาวน์โหลด PDF</button>'+
         '<button class="btn btn-primary" data-act="fmDocx">'+icon('down')+'ดาวน์โหลด Word (.docx)</button>'+
         '<button class="btn" data-act="print">'+icon('print')+'พิมพ์</button><span class="hint" id="formHint"></span></div>'+
@@ -195,6 +197,12 @@
     var p=prof(); STORE.data.formLast={headName:p.headName, deputyName:p.deputyName, asstName:p.asstName, dirName:p.dirName, dept:p.dept}; STORE.save(); }, 500); }
   A.acts.fmPick=function(){ A.pickTeacher(fm.tid, function(id){ setTeacher(id); defaultRange(); fillInputs(); refresh(); }, {title:'ผู้ขอแลกคาบ'}); };
   A.chgs.fmRange=function(){ refresh(); };
+  // the two sub-tabs only show / hide the built form; nothing is rebuilt, so typed values stay
+  A.acts.fmTab=function(el){
+    fm.tab=+el.getAttribute('data-tab');
+    [1,2].forEach(function(n){ var on=(n===fm.tab), sec=$('fmTab'+n), b=document.querySelector('.subtab[data-tab="'+n+'"]');
+      if(sec) sec.hidden=!on; if(b){ b.classList.toggle('on', on); b.setAttribute('aria-selected', on?'true':'false'); } });
+  };
   A.chgs.fmInc=function(el){ fm.inc[el.value]=el.checked; refresh(); };
   A.chgs.fmTick=function(el){ fm.off[el.getAttribute('data-id')]=!el.checked; preview(); };
   A.chgs.fmRound=function(el){ var r=A.roundById(el.value); if(!r) return; var days=r.days.map(function(d){ return d.date; }).sort(); setRange(days[0], days[days.length-1]);

@@ -32,27 +32,28 @@
       var body=groups.map(function(g){
         var f=g.first, ph=f.y_id?(S.phoneFor(f.y_id)||f.y_phone):'';
         return '<article class="pair"><header class="pair-h"><div><h3>'+h(f.me_name||f.me_id)+' <span class="arrow">'+icon('swap')+'</span> '+h(A.partnerLabel(f))+
-            (S.isExternalSub(f)?' <span class="tag">นอกระบบ</span>':'')+'</h3>'+
+            (S.isExternalSub(f)?' '+A.note('นอกระบบ'):'')+'</h3>'+
           '<p class="muted">'+g.items.length+' รายการ'+(f.y_id?' · '+A.phoneLink(ph):(f.y_note?' · '+h(f.y_note):''))+'</p></div>'+
           '<a class="btn btn-sm" href="'+packetHref(f)+'">'+icon('eye')+'ตารางไปคุย</a></header><ul class="ents">'+
           g.items.map(function(e){
-            var note=(e.impact_tag && e.impact_tag!=='—')?'<span class="tag">'+h(A.humanWarn(e.impact_tag, e))+'</span>':'';
-            if(bad[e.id]) note+='<span class="tag bad">สอนซ้อน</span>';
-            if(S.isFinished(e)) note+='<span class="tag good">เสร็จสิ้น</span>';
+            var nt=[];
+            if(e.impact_tag && e.impact_tag!=='—') nt.push({t:A.humanWarn(e.impact_tag, e), lv:''});
+            if(bad[e.id]) nt.push({t:'สอนซ้อน', lv:'bad'});
+            if(S.isFinished(e)) nt.push({t:'เสร็จสิ้น', lv:'ok'});
+            var note=A.notes(nt, '');
             return '<li class="ent st-'+A.ST[e.status].c+'">'+
-              '<div class="ent-a"><b>'+h(A.dMid(e.date_absent))+' · คาบ '+h(e.per_give)+'</b><span class="sub">'+h(e.subject_give||'')+' '+h(A.cls(e.group_give))+' · ห้อง '+h(e.room_give||'—')+'</span></div>'+
+              '<div class="ent-a"><b class="mono">'+h(A.dMid(e.date_absent))+' · คาบ '+h(A.pad2(e.per_give))+'</b><span class="sub">'+h(e.subject_give||'')+' '+h(A.cls(e.group_give))+' · ห้อง '+h(e.room_give||'—')+'</span></div>'+
               '<div class="ent-b">'+(S.isSubOnly(e)?'<b>สอนแทน</b><span class="sub">ไม่มีการสอนคืน</span>'
-                :'<b>สอนคืน '+h(A.dMid(e.date_back))+' · คาบ '+h(e.per_back)+'</b><span class="sub">'+h(e.y_sub||'')+' · ห้อง '+h(e.y_room||e.room_back||'—')+'</span>')+'</div>'+
+                :'<b>สอนคืน <span class="mono">'+h(A.dMid(e.date_back))+' · คาบ '+h(A.pad2(e.per_back))+'</span></b><span class="sub">'+h(e.y_sub||'')+' · ห้อง '+h(e.y_room||e.room_back||'—')+'</span>')+'</div>'+
               '<div class="ent-c">'+note+'</div>'+
               '<div class="ent-d">'+A.statusSelect(e)+(e.status==='เสนอ'&&!ro?'<button class="btn btn-sm btn-ghost" data-act="delEntry" data-id="'+h(e.id)+'" title="ลบข้อเสนอ" aria-label="ลบข้อเสนอ">'+icon('trash')+'</button>':'')+'</div></li>';
           }).join('')+'</ul></article>';
       }).join('');
-      function fchip(k, label){ return '<button class="fchip'+(ls.st===k?' on':'')+'" data-act="lsSt" data-st="'+k+'">'+label+' <i>'+cnt[k]+'</i></button>'; }
-      return '<header class="page-head"><div><h1>รายการแลกคาบ</h1><p>ข้อเสนอและรายการที่อนุมัติของภาคเรียนนี้ จัดกลุ่มตามคู่ครู</p></div>'+
-          (ui.meId?A.whoButton(ui.meId,'pickMe','ครู'):'')+'</header>'+
+      function fchip(k, label){ return '<button class="fchip'+(ls.st===k?' on':'')+'" data-act="lsSt" data-st="'+k+'"'+(ls.st===k?' aria-pressed="true"':' aria-pressed="false"')+'>'+label+' <span class="num">'+cnt[k]+'</span></button>'; }
+      return '<header class="page-head"><div><h1>รายการแลกคาบ</h1><p>ข้อเสนอและรายการที่อนุมัติของภาคเรียนนี้ จัดกลุ่มตามคู่ครู'+(ui.meId?' · ครูที่เลือก: <b>'+h(A.tName(ui.meId))+'</b> (เปลี่ยนได้ที่ “ผู้ลา” ด้านบน)':'')+'</p></div></header>'+
         A.auditHTML({link:false})+
         (ro?'<div class="banner info"><div>'+h(S.readOnlyText())+'</div></div>':'')+
-        '<div class="tools"><div class="seg"><label><input type="radio" name="lsWho" value="me" data-chg="lsWho"'+(ls.who==='me'?' checked':'')+'><span>ที่เกี่ยวกับครูคนนี้</span></label>'+
+        '<div class="tools list-tools"><div class="seg"><label><input type="radio" name="lsWho" value="me" data-chg="lsWho"'+(ls.who==='me'?' checked':'')+'><span>ที่เกี่ยวกับครูคนนี้</span></label>'+
           '<label><input type="radio" name="lsWho" value="all" data-chg="lsWho"'+(ls.who==='all'?' checked':'')+'><span>ทุกคน</span></label></div>'+
           '<div class="fchips">'+fchip('open','กำลังดำเนินการ')+fchip('เสนอ','เสนอ')+fchip('รออนุมัติ','รออนุมัติ')+fchip('อนุมัติแล้ว','อนุมัติแล้ว')+fchip('ยกเลิก','ยกเลิก')+fchip('all','ทั้งหมด')+'</div></div>'+
         (body||'<p class="empty">'+(all.length?'ไม่มีรายการตามตัวกรองนี้':'ยังไม่มีรายการ — เริ่มที่หน้า <a href="#plan">จัดคาบที่ลา</a> แล้วกด “หาคนแทน”')+'</p>')+
@@ -107,22 +108,23 @@
       var banner='';
       if(isDraft) banner='<div class="banner info no-print"><div><b>ตัวอย่าง — ยังไม่ได้บันทึก</b><p>นี่คือตารางจำลองของตัวเลือกที่กำลังดู การเปิดดูไม่จองคาบและไม่เปลี่ยนสถานะใด ๆ</p></div>'+
         '<button class="btn btn-primary" data-act="draftSave"'+(ro?' disabled':'')+'>'+icon('check')+'บันทึกเป็นข้อเสนอ</button></div>';
-      if(anyDraft) banner+='<div class="banner draft"><div><b>ข้อเสนอ — ยังไม่ได้รับอนุมัติ</b><p>ตารางด้านล่างเป็นตารางจำลองสำหรับใช้คุยตกลงกัน ยังไม่ใช่ตารางสอนจริง</p></div></div>';
+      var bulk='';
+      if(!isDraft && !ro){
+        var nP=entries.filter(function(e){ return e.status==='เสนอ'; }).length, nW=entries.filter(function(e){ return e.status==='รออนุมัติ'; }).length;
+        if(nP||nW) bulk='<div class="draft-acts no-print">'+
+          (nP?'<button class="btn btn-sm" data-act="pvBulk" data-from="เสนอ" data-to="รออนุมัติ">ครูปลายทางตกลงแล้ว → เปลี่ยน '+nP+' รายการเป็น “รออนุมัติ”</button>':'')+
+          (nW?'<button class="btn btn-sm" data-act="pvBulk" data-from="รออนุมัติ" data-to="อนุมัติแล้ว">ได้รับอนุมัติแล้ว → เปลี่ยน '+nW+' รายการเป็น “อนุมัติแล้ว”</button>':'')+'</div>';
+      }
+      if(anyDraft) banner+='<div class="draft-strip"><div><strong>ข้อเสนอ — ยังไม่ได้รับอนุมัติ</strong><p>ตารางด้านล่างเป็นตารางจำลองสำหรับใช้คุยตกลงกัน ยังไม่ใช่ตารางสอนจริง</p></div>'+bulk+'</div>';
 
-      var sum='<section class="card"><h2 class="card-h">สรุปสิ่งที่เปลี่ยน</h2><ol class="pk-list">'+entries.map(function(e){
+      var sum='<section class="card pk-card"><h2 class="card-h">สรุปสิ่งที่เปลี่ยน</h2><ol class="pk-list">'+entries.map(function(e){
         var w=(e.warnings||[]).map(function(x){ return A.humanWarn(x, e); }).filter(Boolean);
         return '<li><div class="pk-lines">'+A.entryLines(e).map(function(l){
-            return '<p><span class="when">'+h(A.dMid(l.date))+' · คาบ '+h(l.per)+'</span><b>'+h(l.text)+'</b> <span class="muted">'+h(l.sub)+'</span></p>'; }).join('')+
+            return '<p><span class="when">'+h(A.dMid(l.date))+' · คาบ '+h(A.pad2(l.per))+'</span><b>'+h(l.text)+'</b> <span class="muted">'+h(l.sub)+'</span></p>'; }).join('')+
           (w.length?'<p class="pk-warn">'+icon('warn')+h(w.join(' · '))+'</p>':'')+'</div>'+
           '<div class="pk-st no-print">'+(isDraft?A.chip('เสนอ','<span class="muted">(ยังไม่บันทึก)</span>'):A.statusSelect(e)+
             (e.status==='เสนอ'&&!ro?'<button class="btn btn-sm btn-ghost" data-act="delEntry" data-id="'+h(e.id)+'" aria-label="ลบข้อเสนอ">'+icon('trash')+'</button>':''))+'</div>'+
           '<div class="pk-st print-only">'+h(e.status)+'</div></li>'; }).join('')+'</ol>';
-      if(!isDraft && !ro){
-        var nP=entries.filter(function(e){ return e.status==='เสนอ'; }).length, nW=entries.filter(function(e){ return e.status==='รออนุมัติ'; }).length;
-        if(nP||nW) sum+='<div class="pk-bulk no-print">'+
-          (nP?'<button class="btn btn-sm" data-act="pvBulk" data-from="เสนอ" data-to="รออนุมัติ">ครูปลายทางตกลงแล้ว → เปลี่ยน '+nP+' รายการเป็น “รออนุมัติ”</button>':'')+
-          (nW?'<button class="btn btn-sm" data-act="pvBulk" data-from="รออนุมัติ" data-to="อนุมัติแล้ว">ได้รับอนุมัติแล้ว → เปลี่ยน '+nW+' รายการเป็น “อนุมัติแล้ว”</button>':'')+'</div>';
-      }
       sum+='</section>';
 
       var tools='<div class="tools no-print"><div class="seg"><label><input type="radio" name="pvV" value="1" data-chg="pvView"'+(pv.after?' checked':'')+'><span>หลังแลก</span></label>'+

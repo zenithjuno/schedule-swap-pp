@@ -1,232 +1,165 @@
 ---
-name: "Schedule Swap — Preview Set A"
-description: "Library wayfinding clarity for a Thai teacher’s comparison workspace; preview only."
+name: "Schedule Swap — Swiss Academic Ledger"
+description: "Direction A: a crisp, desktop-first ledger for arranging cover and period swaps; implemented in the root app (index.html, css/app.css, js/ renderers)."
+spec: "docs/DESIGN-SPEC-swiss-ledger.md"
 colors:
-  primary: "#164b50"
-  primary-hover: "#0c3e43"
-  nav-hover: "#2b6166"
-  nav-active: "#376c70"
-  paper: "#e8f3f0"
-  surface: "#ffffff"
-  surface-wash: "#edf5f3"
-  ink: "#20353a"
-  ink-soft: "#466068"
-  line: "#ccdedb"
-  line-strong: "#97b5af"
-  control-border: "#789c95"
-  focus: "#397f84"
-  caveat: "#805116"
-  preview-ground: "#f9f4e8"
-  danger: "#962b2b"
+  ground: "#F5F7FA"
+  surface: "#FFFFFF"
+  surface-sub: "#F9FAFC"
+  surface-hover: "#F1F5F9"
+  ink: "#0F172A"
+  ink-2: "#334155"
+  ink-3: "#64748B"
+  ink-4: "#94A3B8"
+  rule: "#DCE2EA"
+  rule-strong: "#B8C4D4"
+  rule-dark: "#0F172A"
+  accent: "#1B4378"
+  accent-hover: "#13325C"
+  accent-tint: "#EDF3FA"
+  accent-rule: "#B6CBE6"
+  ok: "#15663C"
+  ok-tint: "#ECF7F0"
+  ok-rule: "#A9D9BD"
+  warn: "#9A4E0B"
+  warn-tint: "#FEF6EC"
+  warn-rule: "#E8C79B"
+  wait: "#1D4E89"
+  wait-tint: "#EEF4FC"
+  wait-rule: "#B3CBE8"
+  bad: "#A62626"
+  bad-tint: "#FDF1F0"
+  bad-rule: "#E6B5B2"
 typography:
-  headline:
-    fontFamily: "Tahoma, Thonburi, system-ui, sans-serif"
-    fontSize: "28px"
-    fontWeight: 700
-    lineHeight: 1.4
-  title:
-    fontFamily: "Tahoma, Thonburi, system-ui, sans-serif"
-    fontSize: "20px"
-    fontWeight: 700
+  screen:
+    fontFamily: "IBM Plex Sans Thai, Sukhumvit Set, Leelawadee UI, Thonburi, system-ui, sans-serif"
+    fontSize: "14.5px"
     lineHeight: 1.5
-  body:
-    fontFamily: "Tahoma, Thonburi, system-ui, sans-serif"
-    fontSize: "16px"
-    fontWeight: 400
-    lineHeight: 1.55
-  label:
-    fontFamily: "Tahoma, Thonburi, system-ui, sans-serif"
-    fontSize: "14px"
-    fontWeight: 600
-    lineHeight: 1.55
+  page-title:
+    fontSize: "22px"
+    fontWeight: 700
+    letterSpacing: "-0.02em"
+  section-title:
+    fontSize: "15px"
+    fontWeight: 700
   table:
-    fontFamily: "Tahoma, Thonburi, system-ui, sans-serif"
-    fontSize: "13px"
-    fontWeight: 400
-    lineHeight: 1.55
+    fontSize: "13.5px"
   helper:
-    fontFamily: "Tahoma, Thonburi, system-ui, sans-serif"
-    fontSize: "12px"
-    fontWeight: 400
-    lineHeight: 1.55
-  print:
-    fontFamily: "TH Sarabun New, Sarabun, serif"
+    fontSize: "12.5px"
+  numerals:
+    fontFamily: "IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace"
+    fontVariantNumeric: "tabular-nums"
+  paper:
+    fontFamily: "TH Sarabun New, Sarabun, Thonburi, serif"
 rounded:
-  control: "7px"
-  nav: "8px"
-  surface: "12px"
-  pill: "999px"
-spacing:
-  xs: "8px"
-  sm: "12px"
-  md: "16px"
-  workspace: "18px"
-  lg: "20px"
-  card: "22px"
-  page: "24px"
-  wide: "32px"
+  xs: "2px"
+  sm: "4px"
+metrics:
+  topbar: "48px"
+  plan-rail: "264px"
+  pick-inspector: "440px"
+  subs-summary: "320px"
+  form-controls: "420px"
 components:
+  button:
+    height: "34px"
+    rounded: "{rounded.sm}"
+    border: "1px solid {colors.rule-strong}"
+  button-sm:
+    height: "28px"
   button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.surface}"
-    rounded: "{rounded.control}"
-    padding: "9px 13px"
-  button-primary-hover:
-    backgroundColor: "{colors.primary-hover}"
-    textColor: "{colors.surface}"
-  button-secondary:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.primary}"
-    rounded: "{rounded.control}"
-    padding: "9px 13px"
+    backgroundColor: "{colors.accent}"
+    textColor: "#FFFFFF"
   input:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
-    padding: "9px 10px"
-  nav:
-    textColor: "#edf7f5"
-    rounded: "{rounded.nav}"
-    padding: "10px 16px"
-  nav-active:
-    backgroundColor: "{colors.nav-active}"
-    textColor: "{colors.surface}"
-  semester-pill:
-    textColor: "#eef4f2"
-    rounded: "{rounded.pill}"
-    padding: "3px 11px"
-  card:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.surface}"
-    padding: "22px"
-  period-active:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
-    padding: "12px 10px"
-  selected-summary:
-    backgroundColor: "{colors.surface}"
-    rounded: "{rounded.surface}"
-    padding: "18px 22px"
+    height: "32px"
+    rounded: "{rounded.sm}"
+    border: "1px solid {colors.rule-strong}"
+  segmented:
+    border: "1px solid {colors.rule-strong}"
+    divider: "1px solid {colors.rule}"
+    selected: "{colors.accent} fill, white text"
+  status-dot:
+    size: "7px"
+    rounded: "1px"
+  dialog:
+    border: "1px solid {colors.rule-strong}"
+    rounded: "{rounded.sm}"
+    shadow: "0 16px 40px rgba(15,23,42,.16)"
 ---
 
-# Design System: Schedule Swap — Preview Set A
+# Design System: Schedule Swap — Swiss Academic Ledger
 
 ## Overview
 
-**Creative North Star: "Library wayfinding clarity"**
+**Creative North Star: "Swiss Academic Ledger"** — an operational timetable tool with the sharpness of a printed Swiss school ledger (references: Notion Calendar, Linear, Float, offset-printed timetables). The authoritative brief is `docs/DESIGN-SPEC-swiss-ledger.md`; this file records what is implemented.
 
-This preview uses the clarity of school library signage: a deep teal navigation shell, pale teal ground and white work surfaces. Readable Thai sans text and quiet boundaries keep dates, people and caveats available for comparison. There is no library ornament or new raster imagery.
-
-This is the implemented Set A system in preview/index.html, derived from its final previewUxA screen overrides and inherited controls. It covers the preview shell, entry view and comparison workspace. The stable root index.html retains its existing visual system. Set A is a partial overhaul: later simulation, communication documents and status changes are not implemented by this design record; existing legacy routes can retain older treatments.
-
-**Key Characteristics:**
-- Deep teal wayfinding with pale teal and white working surfaces.
-- Desktop comparison first; compact, labeled reading blocks on mobile.
-- Explicit proposal selection with a lower summary in normal document flow.
-- Flat panels, visible keyboard focus and restrained state changes.
+- **Desktop first.** Built for 1280–1920px laptops/desktops. 1024–1279px narrows columns; wide 9-period grids scroll locally. Below 1024px panes simply stack — there is no mobile layout, bottom nav or card stacking.
+- **Structure from hairlines, not shadows.** Every boundary is a crisp `1px solid` rule. Only floating layers (`<dialog>`, `.toast`) cast a shadow.
+- **Signals are geometric.** Status is a 7×7px square (1px radius) plus a coloured label; notes are a 5px square plus text. No pills, no tag soup, no thick side bars, no emoji glyphs.
 
 ## Colors
 
-The primary palette is deep teal, pale teal and white; amber supports caveats and the preview-data context. Frontmatter owns the exact token values.
+Exact values live in the frontmatter and in `:root` of `css/app.css`.
 
-### Primary
-- **Deep Teal** (`primary`): navigation shell, primary buttons, selected text accents and active tabs.
-- **Deeper Teal** (`primary-hover`): primary button hover.
-- **Wayfinding Teals** (`nav-hover`, `nav-active`): separate hover and current navigation states.
-- **Pale Teal** (`paper`, `surface-wash`): page ground, contextual strips, comparison headings and active period background.
-- **Focus Teal** (`focus`): keyboard focus outlines.
+- **Ground / Surface** — cool archival paper (`ground`) under white ledger surfaces (`surface`); `surface-sub` for secondary headers, inspector and day bars; `surface-hover` for row/button hover.
+- **Ink** — four steps: headings/strong values (`ink`), body (`ink-2`), metadata and column headers (`ink-3`), disabled and empty placeholders (`ink-4`).
+- **Rules** — `rule` for grid and row dividers, `rule-strong` for control borders and outer frames, `rule-dark` for total rows.
+- **Accent: Prussian academic ink** (`accent`) — primary buttons, active nav underline, selected segment, selected week, selected candidate name. `accent-tint` is the selected-row wash.
+- **Signals** (archival print inks), each with `-tint` (background) and `-rule` (border):
+  - `ok` อนุมัติแล้ว / ย้ายเข้า / load goes down
+  - `warn` เสนอ / extra load / caveats / draft frames
+  - `wait` รออนุมัติ / informational banners
+  - `bad` ยังไม่มีคนแทน / ย้ายออก / สอนซ้อน / destructive actions
 
-### Secondary
-- **Caveat Amber** (`caveat`, `preview-ground`): preview badge and warm preview context. Candidate caveat text also uses the observed related brown (#795019); it remains subordinate to dates and actions.
-- **Destructive Red** (`danger`): inherited destructive-button text, never the primary selection action.
-
-### Neutral
-- **White Work Surface** (`surface`): panels, controls and summary band.
-- **Dark Thai Ink** (`ink`): body and comparison text.
-- **Muted Ink** (`ink-soft`): explanatory text, metadata and field labels.
-- **Quiet Boundaries** (`line`, `line-strong`, `control-border`): dividers and controls. Table and period separators use nearby inherited teal-gray shades.
-
-**The Wayfinding Rule.** Use the deep teal shell to orient the user; keep comparison content on light surfaces with dark text.
+**Banned:** the old warm cream / dark green / gold trio (`#f2f0e9`, `#12302b`, `#e9c46a`) must not return.
 
 ## Typography
 
-**Display Font:** no separate display face; the interface uses the same workhorse sans stack throughout.
-**Body Font:** Tahoma, Thonburi, system-ui, sans-serif.
-**Document Font:** TH Sarabun New, Sarabun, serif for document and timetable paper surfaces, including print.
-
-**Character:** practical Thai reading with tabular numerals. Weight and spacing establish hierarchy without expressive display lettering.
-
-### Hierarchy
-- **Headline:** page heading; frontmatter role, reduced to (25px) on narrow screens.
-- **Title:** card heading; the plan heading is (24px) and comparison heading (23px), both becoming (20px) on mobile.
-- **Body:** general screen text. Page introductions use (15px), with a maximum width of (75ch), and become (14px) on mobile.
-- **Label:** field labels. Navigation uses (15px, 600), reduced to (12px) on mobile.
-- **Table:** dense desktop comparison and dashboard text. Candidate names use (15px, 700), increasing to (16px) on mobile.
-- **Helper:** supporting dates, counts and evidence. Existing micro metadata reaches (11px); this is a current density exception, not the recommended size for new reading content.
-
-**The Reading Rule.** Use the Thai workhorse sans stack for the screen interface and retain TH Sarabun New for document and timetable paper surfaces.
+- **Screen:** IBM Plex Sans Thai (400–700), loaded from Google Fonts with `display=swap`; offline it falls back to the system Thai sans (Sukhumvit Set, Leelawadee UI, Thonburi). The font link is written `href` before `rel` so the ready-file exporter (`A.acts.exportReady`) still inlines only `css/app.css`.
+- **Numerals:** IBM Plex Mono + `tabular-nums` (`.mono`, `.num`) only for measurements — period numbers (`01–09`), short dates, teacher IDs, load counts (`3 → 4`), rank/score (`#1 · 102`), phone numbers. Never for Thai sentences.
+- **Paper:** TH Sarabun New stays reserved for พพ.1-1 and print (`--paper-font`, self-hosted woff2).
+- **Hierarchy:** page title 22px/700/-0.02em; section titles 15px/700; tables 13.5px; helper text 12–12.5px. No kicker/eyebrow text above headings.
+- **Browser surfaces:** accent `::selection`, `caret-color`, `:focus-visible` 2px accent outline (offset 2px), 8px `#CBD5E1` scrollbars.
 
 ## Layout
 
-The main canvas is centered with a maximum width of (1560px), desktop padding (24px 32px 48px). The horizontal header has a brand column (115px) and a flexible navigation column, followed by a full-width context strip. Secondary tabs remain reachable and scroll locally when needed.
-
-The entry view has a left form column (340px) and flexible dashboard, separated by (20px). The comparison workspace has a period rail (235px), flexible comparison panel and (18px) gap. Its five table columns allocate (21%, 16%, 19%, 26%, 18%) to candidate, return period, return week, caveats and action. Expanded evidence stays directly beneath its candidate. The lower selected-proposal band is in normal flow with a top margin (16px); it is not fixed over controls.
-
-Desktop rail and comparison scroll independently. The rail list uses a maximum height of calc(100dvh - 480px) and minimum height (180px); the table uses clamp(220px, calc(100dvh - 560px), 440px). Sticky comparison headers remain within that local region.
-
-At the (1180px) breakpoint, the rail becomes (210px), page side padding (22px), and the comparison table gains minimum width (780px) with local horizontal scrolling. The entry form column becomes (310px).
-
-At the (760px) breakpoint, main padding becomes (20px 16px 36px), entry and workspace stack, and periods form a horizontally scrollable strip of (180px) choices. The comparison becomes labeled reading blocks, each using two columns with candidate, caveats and action spanning both. Its header row is hidden; each field retains its label. The comparison height cap is removed. Slot details stack, and the selected summary stacks its action below the heading. This records the final implementation rather than the earlier table-scroll sketch.
+- **Shell:** a 48px sticky top rail (`.topbar`): brand mark + name + school | five tabs (`จัดคาบที่ลา · รายการ · ตารางสอน · ใบขอแลกคาบ · ข้อมูล`, active = accent text + 2px underline, `รายการ` carries a square mono count of pending items) | global context (`ผู้ลา ▾` picker available on every page, semester label / read-only, backup-age warning linking to `#data/out`, `เว็บเดิม ↗`). The read-only bar (`#roBar`) is a full-width warn strip under it.
+- **Page frame:** `.view` pads 24px 32px; pages that need full-bleed panes (`#plan`, `#pick`) set `A.bleed` and the view drops its padding.
+- **#plan:** 264px sticky round rail (ruled list, segmented 4px progress bar by real status, ad-hoc date at the bottom) + canvas. Each day is a `.day-block`: day bar, a ruled 9-period strip where open cells link to `#pick/<date>/<p>` and arranged cells link to `#packet/…` (stretched link; the 22×22 leave tick sits above it), then a `.ledger-tbl` of only the periods that need action.
+- **#pick:** fixed-height page: context bar (back, title, slot spec, count; mode segment, external sub, search, filters, sort, advanced popover) over a split workspace `minmax(0,1fr) | 440px`. The candidate table and inspector scroll independently and keep their scroll across re-renders (`data-scroll-key`). The inspector ends in a sticky action footer.
+- **#subs:** `minmax(0,1fr) | 320px` — slots on the left (live search via `data-inp="sbQ"`), sticky day-summary rail on the right with the save button and a repeated-teacher warning.
+- **#form:** 420px controls in two sub-tabs | sticky scrolling A4 preview.
+- **#data:** three sub-tabs — ข้อมูลของฉัน · การจัดอันดับ · สำหรับผู้ดูแลและเครื่องมือ. Deep links `#data/<section>` open the right tab.
 
 ## Elevation & Depth
 
-The new workspace is flat. White panels sit on pale teal; contextual washes, separators and active outlines convey grouping. Cards, buttons and the new comparison surface have no box shadow. Existing legacy overlays are outside this extracted panel system.
-
-**The Flat Surface Rule.** Use tonal grouping and boundaries for the new workspace panels; do not add card shadows to these panels.
+Flat. Grouping comes from tone (`ground` → `surface` → `surface-sub`) and 1px rules. Shadows exist only on `.dlg-box` (`0 16px 40px rgba(15,23,42,.16)`) and `.toast`. The advanced-options popover uses a dark hairline instead of a shadow.
 
 ## Shapes
 
-Work panels use soft corners (`surface`); buttons, fields and active period choices use tighter corners (`control`). Navigation uses its own slightly softer corners (`nav`). Existing semester context uses a pill (`pill`). Unselected desktop periods are rows with bottom separators, becoming outlined compact tiles on mobile. These are functional containers, without ornamental silhouettes.
+`--r-xs` 2px (brand mark, flags, small chips of data) and `--r-sm` 4px (buttons, fields, blocks, dialogs). Nothing rounder; no 999px pills, no 50% dots.
 
 ## Components
 
-### Buttons
-Compact, explicit controls. Primary buttons use Deep Teal and white; secondary buttons use white, Deep Teal text and a thin control boundary. The baseline minimum height is (42px), padding (9px 13px), weight (600), size (13px). Comparison actions adjust to (12px), padding (7px 9px), then (13px) and minimum height (42px) on mobile. Primary hover uses Deeper Teal; secondary hover uses Surface Wash. Disabled controls use a not-allowed cursor; inherited button-specific opacity is (.5), while the general disabled fallback is (.65).
+- **Status `.st`** — `.st.st-todo|prop|wait|done|cancel|none`: 7px square + 12.5px/600 label. Use `A.chip(status)` or `A.stLabel(cls, text)`. The status dropdown `select.st-sel.st-*` is a 4px-corner control tinted by status.
+- **Notes `.note-list` / `.note-item`** — inline semantic list (`warn`, `ok`, `bad`, `info`, neutral). Use `A.notes([{t, lv}])` / `A.note(t, lv)`; never `.tag` or `.chip`.
+- **Capacity micro-bar `.cap-cell`** — `A.capBars(before, after)`: mono `before → after คาบ` over ≥5 cells (9×5px, 2px gap): existing = `ink-2`, added ≤ `DAY_OVERLOAD_THRESHOLD` = `accent`, added above it = `warn` (and the after-number turns warn).
+- **Score** — `#rank` mono + 7px square score dot (`g/y/r` bands from settings) + mono score.
+- **Buttons** — 34px (`.btn-sm` 28px), 4px, 1px `rule-strong`; primary accent; ghost transparent; danger / danger-ghost in `bad`.
+- **Segmented `.seg`** (radio labels) and filter tabs `.fchips` — one 1px frame, 1px internal dividers; selected = accent fill (status filter = ink fill), counts in `.num`.
+- **Sub-tabs `.subtabs`** — same underline language as the top nav.
+- **Banners** — tint + 1px rule, 4px; no side bar. `.draft-strip` = `1px dashed warn` on `warn-tint`, and carries the bulk status buttons on #packet.
+- **Week strip `.wk-strip`** — ruled grid of give-back weeks: date (mono), relation, score; selected = accent fill; tighter-than-plain weeks = `warn-tint`; blocked = ground + `ink-4`.
+- **Timetable `.tt-grid`** — 1px `rule` grid, mono headers, changed cells tinted (`ok-tint` in / `bad-tint` out) with a 1px dashed inner outline; drafts get a dashed warn outline; `.tt-flag` labels have 2px corners. Print uses darker rules and exact colours.
+- **Icons** — one inline SVG set (`A.icon`), `stroke-width:1.65`, square caps, miter joins.
 
-Keyboard focus for buttons, links, summaries, fields and tabbable regions uses a (3px) Focus Teal outline with (3px) offset; the table region uses (2px) offset. The more specific inherited button focus rule retains a (2px) primary outline with (2px) offset.
+## Print & export
 
-### Chips
-Semester context is an informational pill in the header: translucent white fill and border, pale text and padding (3px 11px). The preview badge is a compact amber label with white text, (6px) corners and padding (2px 10px). These are context labels, not invented filter controls.
-
-### Cards / Containers
-White, borderless, flat work panels use the surface corner token. Standard cards have padding (22px), comparison panels (20px) and summary bands (18px 22px). Mobile cards use (20px), comparison panels (16px) and summary bands (18px).
-
-### Inputs / Fields
-White fields have a thin Line Strong boundary, control corners, padding (9px 10px), size (15px) and minimum height (44px). Labels sit above fields. Field focus also retains the inherited primary-colored border and (2px) outline at (1px) offset where its more specific selector wins. The return-week select is denser: (12px), minimum height (40px), (6px) corners and padding (6px), growing to (13px) on mobile. Preserve native select behavior.
-
-### Navigation
-Horizontal, wrapping primary navigation uses transparent pale-text buttons with a minimum height (44px); hover and current page each have distinct teal fills. Current navigation uses aria-current; secondary tabs use aria-selected and a bottom accent line. Mobile primary navigation stays horizontal and wrapping, with minimum height (42px). Under reduced-motion preference its optional navigation and active-period background transitions are absent; otherwise they use (.16s ease-out). Inherited button state transitions use (.12s).
-
-### Period Rail and Comparison
-The active period combines pale background and an inset outline (#73998f), with explicit aria-current. The comparison uses sticky pale teal headings and light row dividers; opening detail adds a light wash. Dates and caveats stay in the comparison while score evidence sits inside expandable details. Warning marks are inline SVG. The view exposes an explicit selection-and-save action; opening detail does not save or approve.
-
-### Selected Proposal Band
-A white lower panel shows the current round’s selected proposals, groups expandable details by partner, and links to the existing status register. Its note distinguishes proposals from approval and names communication simulation as future work. Keep the compact heading, count and action visible without overlaying the workspace.
+- `@media print` hides the top rail, read-only bar, toast and dialogs. `#timetable` / `#packet` print one week per page; `#form` prints the full-bleed A4 canvases (`@page{margin:0}` injected by `renderShell`).
+- `js/formdoc.js` (PDF/DOCX), `js/core.js`, `js/dynamic.js`, `js/modes.js` and `legacy/index.html` are untouched by the design layer.
 
 ## Do's and Don'ts
 
-### Do:
-- Do keep actual dates and caveats visible beside each candidate’s selection action.
-- Do retain labeled mobile comparison fields, visible focus and explicit selected states.
-- Do keep the selected-proposal summary in document flow below the workspace.
-- Do preserve TH Sarabun New on printed document surfaces.
+**Do:** keep dates, load and caveats visible beside the selection; keep every action explicit (opening a cell, previewing or printing never saves or approves); reuse the helpers above for new status or note UI; use mono only for measurements.
 
-### Don't:
-- Don't apply this preview system to the protected stable root page.
-- Don't turn previewing, opening details or printing into an approval action.
-- Don't add ornamental library illustrations, new raster decoration or synthetic personal data.
-- Don't treat legacy typography, glyph decoration or later unbuilt flows as newly approved design rules.
-
-Not canonized: legacy glyph decoration, micro metadata and remaining route-specific treatments are carried by the partial implementation, not a new rule for future screens. The finish review's two material findings were resolved with disposition ship; this document does not claim a new whole-flow review or completion of later sets.
+**Don't:** add drop shadows to workspace surfaces; add `border-left`/`border-right` wider than 1px or inset side bars; reintroduce pills, multi-colour tags, kicker text, diagonal stripes or emoji icons; edit the protected files or the storage schema (`swapApp.preview.v1`) for visual reasons.

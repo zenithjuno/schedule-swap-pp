@@ -151,7 +151,12 @@
     if(s.extra>0) t.push({t:'มีคาบแลกมาลงวันนั้นแล้ว '+s.extra+' คาบ', lv:'info'});
     return t;
   }
-  function tagHTML(ts){ return ts.length?ts.map(function(x){ return '<span class="tag '+x.lv+'">'+h(x.t)+'</span>'; }).join(''):'<span class="muted">—</span>'; }
+  var LV={good:'ok', info:'', warn:'warn', bad:'bad'};
+  function tagHTML(ts){ return A.notes(ts.map(function(x){ return {t:x.t, lv:LV[x.lv]}; })); }
+  function scoreCell(rank, score, band){
+    return '<td class="num score-cell" title="คะแนนจัดอันดับ '+score+' (ใช้เรียงลำดับเท่านั้น ไม่ใช่เปอร์เซ็นต์)"><span class="rank-num">#'+rank+'</span>'+
+      '<span class="score-val"><i class="score-dot '+band+'"></i>'+score+'</span></td>';
+  }
 
   /* ---------- detail panels ---------- */
   // One day of the group's route around the swapped period: what the students
@@ -180,6 +185,7 @@
       r('การเดินของนักเรียน', c.walk_term, 'ข้ามอาคารสุทธิ '+(c.walk_total>=0?'+':'')+c.walk_total)+
       '<tr class="total"><td>คะแนนจัดอันดับ</td><td class="num">'+c.SCORE+'</td><td class="muted">ใช้เรียงลำดับเท่านั้น ไม่ใช่เปอร์เซ็นต์</td></tr></table>';
   }
+  // the give-back week selector: one hairline strip, the chosen week filled
   function weekChips(c, ctx){
     var out='';
     for(var off=-S.WEEK_SPAN; off<=S.WEEK_SPAN; off++){
@@ -187,60 +193,57 @@
       var ok=c._allowed.indexOf(off)>=0, why=i.blocked?(i.hold==='soft'?'มีข้อเสนออื่นจองไว้':'ติดคิวที่อนุมัติแล้ว'):(i.clash?'ตรงกับวันลา':'');
       var tight=ok && c._ev && c._ev[off].score<c._base[off].score, drop=tight?(c._base[off].score-c._ev[off].score):0;
       if(tight) why='วันนั้นมีคาบแลกมาลงแล้ว คะแนนลดลง '+drop;
-      var sc=ok && c._ev ? '<i class="sc">คะแนน '+c._ev[off].score+'</i>' : '';
-      out+='<button class="wk'+(off===c._off?' on':'')+(tight?' tight':'')+'" data-act="wkPick" data-key="'+h(ckey(c))+'" data-off="'+off+'"'+(ok?'':' disabled')+
-        (why?' title="'+h(why)+'"':'')+'><b>'+h(A.dShort(i.giveback))+'</b><span>'+h(ok?(wkLabel(off)+(tight?' · แน่นขึ้น':'')):why)+'</span>'+sc+'</button>';
+      var sc=ok && c._ev ? '<span class="wk-sc">คะแนน '+c._ev[off].score+'</span>' : '';
+      out+='<button class="wk-btn'+(off===c._off?' on':'')+(tight?' tight':'')+'" data-act="wkPick" data-key="'+h(ckey(c))+'" data-off="'+off+'"'+(ok?'':' disabled')+
+        (off===c._off?' aria-pressed="true"':'')+(why?' title="'+h(why)+'"':'')+'><span class="wk-date">'+h(A.dShort(i.giveback))+'</span><span class="wk-rel">'+h(ok?(wkLabel(off)+(tight?' · แน่นขึ้น':'')):why)+'</span>'+sc+'</button>';
     }
     return out;
   }
-  function loadTable(c, ctx){
-    var b=c._dyn.before, a=c._dyn.after, x=c._dyn.extra, more=(x.me1>0||x.me2>0||x.y1>0||x.y2>0);
-    function cell(bc,ac,ex){ return '<td>'+bc+' → <b class="'+(ac>bc?'up':(ac<bc?'dn':''))+'">'+ac+'</b> คาบ'+(ex>0?'<span class="sub">รวมแลกมาลงแล้ว '+ex+'</span>':'')+'</td>'; }
-    return '<table class="mini"><thead><tr><th></th><th>'+h(A.dShort(ctx.date))+'</th><th>'+h(A.dShort(c._gb))+'</th></tr></thead><tbody>'+
-      '<tr><th>'+h(ctx.meShort)+'</th>'+cell(b.me1.count, a.me1.count, x.me1)+cell(b.me2.count, a.me2.count, x.me2)+'</tr>'+
-      '<tr><th>'+h(A.short(c.Yname))+'</th>'+cell(b.y1.count, a.y1.count, x.y1)+cell(b.y2.count, a.y2.count, x.y2)+'</tr></tbody></table>'+
-      (more?'<p class="hint">ตัวเลข “ก่อน” นับรวมคาบที่แลกมาลงไว้แล้วในวันนั้น (ข้อเสนอ รออนุมัติ และอนุมัติแล้ว)</p>':'');
-  }
-  // weekly load: the covering teacher in the absence week (scored), the absent teacher in the give-back week (shown only)
-  function weekTable(c, ctx){
-    var y=c._dyn.yWeek, m=c._dyn.meWeek, same=(y.start===m.start);
-    function row(who, w, note){
-      var cls=w.after>w.count?'up':(w.after<w.count?'dn':'');
-      return '<tr><th>'+h(who)+'</th><td>'+h(A.span(w.start, S.ttAddDays(w.start,4)))+'</td><td>'+w.count+' → <b class="'+cls+'">'+w.after+'</b> คาบ'+
-        (w.extra?'<span class="sub">รวมแลกแล้ว '+(w.extra>0?'+':'')+w.extra+'</span>':'')+'</td><td class="muted">'+h(note)+'</td></tr>';
-    }
-    return '<table class="mini"><thead><tr><th></th><th>สัปดาห์</th><th>ก่อน → หลัง</th><th></th></tr></thead><tbody>'+
-      row(A.short(c.Yname), y, 'ใช้คิดคะแนน')+row(ctx.meShort, m, 'แสดงให้ทราบ')+'</tbody></table>'+
-      '<p class="hint">'+(same?'คืนในสัปดาห์เดียวกัน ภาระรายสัปดาห์ของทั้งสองคนเท่าเดิม':'คืนคนละสัปดาห์ ครูสอนแทนสอนเพิ่ม 1 คาบในสัปดาห์ที่มาแทน และคุณสอนเพิ่ม 1 คาบในสัปดาห์ที่ไปสอนคืน')+'</p>';
+  // one table for the load impact: both teachers, the two days, and the scored / shown week
+  function impactTable(c, ctx){
+    var b=c._dyn.before, a=c._dyn.after, x=c._dyn.extra, y=c._dyn.yWeek, m=c._dyn.meWeek, more=(x.me1>0||x.me2>0||x.y1>0||x.y2>0), same=(y.start===m.start);
+    function cell(bc,ac,ex){ return '<td class="mono">'+bc+' → <b class="'+(ac>bc?'delta-up':(ac<bc?'delta-dn':''))+'">'+ac+'</b>'+(ex>0?'<span class="sub">แลกมาลงแล้ว '+ex+'</span>':'')+'</td>'; }
+    function wk(w, note){ return '<td class="mono">'+w.count+' → <b class="'+(w.after>w.count?'delta-up':(w.after<w.count?'delta-dn':''))+'">'+w.after+'</b><span class="sub">'+h(A.span(w.start, S.ttAddDays(w.start,4)))+' · '+h(note)+'</span></td>'; }
+    return '<table class="mini-tbl"><thead><tr><th></th><th>วันลา <span class="mono">'+h(A.dShort(ctx.date))+'</span></th><th>วันคืน <span class="mono">'+h(A.dShort(c._gb))+'</span></th><th>ทั้งสัปดาห์</th></tr></thead><tbody>'+
+      '<tr><th>'+h(A.short(c.Yname))+'</th>'+cell(b.y1.count, a.y1.count, x.y1)+cell(b.y2.count, a.y2.count, x.y2)+wk(y,'ใช้คิดคะแนน')+'</tr>'+
+      '<tr><th>'+h(ctx.meShort)+'</th>'+cell(b.me1.count, a.me1.count, x.me1)+cell(b.me2.count, a.me2.count, x.me2)+wk(m,'แสดงให้ทราบ')+'</tr></tbody></table>'+
+      '<p class="hint">หน่วยเป็นคาบ · '+(same?'คืนในสัปดาห์เดียวกัน ภาระรายสัปดาห์ของทั้งสองคนเท่าเดิม':'คืนคนละสัปดาห์ ครูสอนแทนสอนเพิ่ม 1 คาบในสัปดาห์ที่มาแทน และคุณสอนเพิ่ม 1 คาบในสัปดาห์ที่ไปสอนคืน')+
+      (more?' · ตัวเลข “ก่อน” นับรวมคาบที่แลกมาลงไว้แล้ว (ข้อเสนอ รออนุมัติ และอนุมัติแล้ว)':'')+'</p>';
   }
   // wk = {start, count, extra}: the teacher's load in the week of the absence, swaps included
-  function detHead(name, id, wk){
+  function detHead(name, id, wk, score){
     var ex=wk.extra?' (ปกติ '+(wk.count-wk.extra)+', แลกแล้ว '+(wk.extra>0?'+':'')+wk.extra+')':'';
-    return '<header class="det-h"><div><h2>'+h(name)+'</h2><p class="muted">รหัส '+h(id)+' · สัปดาห์ '+h(A.span(wk.start, S.ttAddDays(wk.start,4)))+' สอน '+wk.count+' คาบ'+h(ex)+'</p><p>'+A.phoneLink(S.phoneFor(id))+'</p></div>'+
-      '<button class="btn btn-ghost det-x" data-act="detClose" aria-label="ปิด">'+icon('x')+'</button></header>';
+    return '<header class="insp-head"><div><h2>'+h(name)+'</h2><p class="insp-meta"><span class="mono">รหัส '+h(id)+'</span>'+A.phoneLink(S.phoneFor(id))+'</p>'+
+      '<p class="insp-meta"><span>สัปดาห์ '+h(A.span(wk.start, S.ttAddDays(wk.start,4)))+' สอน <span class="mono">'+wk.count+'</span> คาบ'+h(ex)+'</span></p></div>'+
+      '<div class="insp-score"><span class="mono">'+score+'</span><span>คะแนน</span></div></header>';
   }
-  function saveBar(ctx, extra){
+  function changeList(lines){
+    return '<div class="swap-steps">'+lines.map(function(l){
+      return '<div class="swap-step"><span class="swap-when">'+h(A.dMid(l.date))+'<br>คาบ '+h(A.pad2(l.per))+'</span><span class="swap-desc"><strong>'+h(l.text)+'</strong><span>'+h(l.sub)+'</span></span></div>'; }).join('')+'</div>';
+  }
+  function cavList(cv){ return cv.length?'<ul class="cav">'+cv.map(function(t){ return '<li>'+icon('warn')+'<span>'+h(t)+'</span></li>'; }).join('')+'</ul>':'<p class="okline">'+icon('check')+'ไม่มีข้อควรระวัง</p>'; }
+  // the sticky action footer of the inspector
+  function saveBar(ctx, giveAway){
     var ro=A.readOnly(), dis=(ro||ctx.taken)?' disabled':'';
-    return '<div class="det-acts">'+(ctx.taken?'<p class="hint">คาบนี้มีข้อเสนออยู่แล้ว — ยกเลิกรายการเดิมก่อนจึงจะบันทึกคนใหม่ได้</p>':'')+(ro?'<p class="hint">'+h(S.readOnlyText())+'</p>':'')+
-      '<button class="btn btn-primary" data-act="candSave"'+dis+'>'+icon('check')+'บันทึกเป็นข้อเสนอ</button>'+
-      '<button class="btn" data-act="candSim">'+icon('eye')+'ดูตารางจำลองสองฝ่าย</button>'+(extra||'')+
-      '<p class="hint">บันทึกเป็นสถานะ “เสนอ” เพื่อจองคาบไว้คุยกัน — ยังไม่ใช่การอนุมัติ และยกเลิกได้เสมอ</p></div>';
+    return (ctx.taken?'<p class="insp-foot-note bad">คาบนี้มีข้อเสนออยู่แล้ว — ยกเลิกรายการเดิมก่อนจึงจะบันทึกคนใหม่ได้</p>':'')+(ro?'<p class="insp-foot-note bad">'+h(S.readOnlyText())+'</p>':'')+
+      '<div class="insp-foot-row"><button class="btn btn-primary" data-act="candSave"'+dis+'>'+icon('check')+'บันทึกเป็นข้อเสนอ</button>'+
+      '<button class="btn" data-act="candSim">'+icon('eye')+'ดูตารางจำลองสองฝ่าย</button></div>'+
+      (giveAway?'<button class="btn btn-sm btn-ghost insp-ga" data-act="candSave" data-ga="1"'+dis+'>บันทึกแบบยกคาบให้ ไม่รับคืน</button>':'')+
+      '<p class="insp-foot-note">บันทึกเป็นสถานะ “เสนอ” เพื่อจองคาบไว้คุยกัน — ยังไม่ใช่การอนุมัติ และยกเลิกได้เสมอ</p>';
   }
   function swapDetail(c, ctx){
     var lines=A.entryLines(swapEntry(c, ctx, false)), cv=caveats(c, ctx), raw=c.seq_row||{};
-    return detHead(c.Yname, c.Yid, c._dyn.yWeek)+
-      '<section><h3>วันสอนคืน <span class="muted">— วัน'+h(c.day2)+' คาบ '+h(c.per2)+'</span></h3><div class="wks">'+weekChips(c, ctx)+'</div></section>'+
-      '<section><h3>สิ่งที่จะเปลี่ยน</h3><ol class="changes">'+lines.map(function(l){
-        return '<li><span class="when">'+h(A.dMid(l.date))+' · คาบ '+h(l.per)+'</span><b>'+h(l.text)+'</b><span class="muted">'+h(l.sub)+'</span></li>'; }).join('')+'</ol></section>'+
-      '<section><h3>จำนวนคาบสอนในวันนั้น</h3>'+loadTable(c, ctx)+'</section>'+
-      '<section><h3>จำนวนคาบสอนในสัปดาห์</h3>'+weekTable(c, ctx)+'</section>'+
-      '<section><h3>ข้อควรรู้ก่อนตกลง</h3>'+(cv.length?'<ul class="cav">'+cv.map(function(t){ return '<li>'+icon('warn')+h(t)+'</li>'; }).join('')+'</ul>':'<p class="okline">'+icon('check')+'ไม่มีข้อควรระวัง</p>')+'</section>'+
-      '<details><summary>การเดินเปลี่ยนห้องของนักเรียน</summary><div class="walks">'+
+    return {body:detHead(c.Yname, c.Yid, c._dyn.yWeek, c.SCORE)+
+      '<section class="insp-sec"><h3>วันสอนคืน <span>วัน'+h(c.day2)+' คาบ '+h(c.per2)+'</span></h3><div class="wk-strip">'+weekChips(c, ctx)+'</div></section>'+
+      '<section class="insp-sec"><h3>สิ่งที่จะเปลี่ยน</h3>'+changeList(lines)+'</section>'+
+      '<section class="insp-sec"><h3>ผลกระทบภาระสอน</h3>'+impactTable(c, ctx)+'</section>'+
+      '<section class="insp-sec"><h3>ข้อควรรู้ก่อนตกลง</h3>'+cavList(cv)+'</section>'+
+      '<details class="insp-details"><summary>การเดินเปลี่ยนห้องของนักเรียน</summary><div class="walks">'+
         endBlock(A.dShort(ctx.date)+' (วันที่ลา)', +ctx.per, c.prev_u, c.R1, c.Yroom, c.next_u, c.giveup_d)+
         endBlock(A.dShort(c._gb)+' (วันสอนคืน)', +c.per2, c.prev_b, c.Yroom, c.R1, c.next_b, c.giveback_d)+'</div></details>'+
-      '<details><summary>ที่มาของคะแนนจัดอันดับ ('+c.SCORE+')</summary>'+receipt(c)+'</details>'+
-      '<details><summary>ข้อมูลดิบของคาบที่รับคืน</summary><dl class="kv"><dt>raw_cell</dt><dd class="mono">'+h(raw.raw_cell||'—')+'</dd><dt>audit_note</dt><dd>'+h(raw.audit_note||'—')+'</dd></dl></details>'+
-      saveBar(ctx, '<button class="btn btn-ghost" data-act="candSave" data-ga="1"'+((A.readOnly()||ctx.taken)?' disabled':'')+'>บันทึกแบบยกคาบให้ ไม่รับคืน</button>');
+      '<details class="insp-details"><summary>ที่มาของคะแนนจัดอันดับ ('+c.SCORE+')</summary>'+receipt(c)+'</details>'+
+      '<details class="insp-details"><summary>ข้อมูลดิบของคาบที่รับคืน</summary><dl class="kv"><dt>raw_cell</dt><dd class="mono">'+h(raw.raw_cell||'—')+'</dd><dt>audit_note</dt><dd>'+h(raw.audit_note||'—')+'</dd></dl></details>',
+      foot:saveBar(ctx, true)};
   }
   function subDetail(s, ctx){
     var l=A.entryLines(subEntry(s, ctx))[0], cv=[], y=A.short(s.Yname);
@@ -248,18 +251,19 @@
     if(s.lunch) cv.push('คาบนี้เป็นช่วงพักกลางวันตามปกติของ'+y);
     if(s.long) cv.push(y+'จะสอนติดกัน '+s.run+' คาบในวันนั้น');
     if(s.over) cv.push(y+'จะสอนเกิน '+STORE.data.settings.DAY_OVERLOAD_THRESHOLD+' คาบในวันนั้น');
-    return detHead(s.Yname, s.Yid, s.wk)+
-      '<section><h3>สิ่งที่จะเปลี่ยน</h3><ol class="changes"><li><span class="when">'+h(A.dMid(l.date))+' · คาบ '+h(l.per)+'</span><b>'+h(l.text)+'</b><span class="muted">'+h(l.sub)+'</span></li></ol></section>'+
-      '<section><h3>จำนวนคาบสอนในวันนั้น</h3><p>'+h(y)+': '+s.dc+' → <b class="up">'+(s.dc+1)+'</b> คาบ</p>'+
-        '<p class="muted">'+(s.grp?'สอน '+h(A.cls(ctx.G))+' อยู่แล้ว':'ไม่ได้สอน '+h(A.cls(ctx.G))+' ตามปกติ')+(s.dept?' · สอนกลุ่มสาระเดียวกัน':'')+'</p></section>'+
-      '<section><h3>ข้อควรรู้ก่อนตกลง</h3>'+(cv.length?'<ul class="cav">'+cv.map(function(t){ return '<li>'+icon('warn')+h(t)+'</li>'; }).join('')+'</ul>':'<p class="okline">'+icon('check')+'ไม่มีข้อควรระวัง</p>')+'</section>'+
-      '<details><summary>ที่มาของคะแนนจัดอันดับ ('+s.SCORE+')</summary>'+subReceipt(s)+'</details>'+
-      saveBar(ctx);
+    return {body:detHead(s.Yname, s.Yid, s.wk, s.SCORE)+
+      '<section class="insp-sec"><h3>สิ่งที่จะเปลี่ยน</h3>'+changeList([l])+'</section>'+
+      '<section class="insp-sec"><h3>ผลกระทบภาระสอน</h3><table class="mini-tbl"><thead><tr><th></th><th>วันลา <span class="mono">'+h(A.dShort(ctx.date))+'</span></th><th>ทั้งสัปดาห์</th></tr></thead><tbody>'+
+        '<tr><th>'+h(y)+'</th><td>'+A.capBars(s.dc, s.dc+1)+'</td><td class="mono">'+s.weekly+' → <b class="delta-up">'+(s.weekly+1)+'</b></td></tr></tbody></table>'+
+        '<p class="hint">'+(s.grp?'สอน '+h(A.cls(ctx.G))+' อยู่แล้ว':'ไม่ได้สอน '+h(A.cls(ctx.G))+' ตามปกติ')+(s.dept?' · สอนกลุ่มสาระเดียวกัน':'')+'</p></section>'+
+      '<section class="insp-sec"><h3>ข้อควรรู้ก่อนตกลง</h3>'+cavList(cv)+'</section>'+
+      '<details class="insp-details"><summary>ที่มาของคะแนนจัดอันดับ ('+s.SCORE+')</summary>'+subReceipt(s)+'</details>',
+      foot:saveBar(ctx, false)};
   }
   function subReceipt(s){
     return '<table class="receipt">'+s.parts.map(function(x,i){
       return '<tr><td>'+h(x.label)+'</td><td class="num">'+(i&&x.value>=0?'+':'')+x.value+'</td><td class="muted">'+h(x.note)+'</td></tr>'; }).join('')+
-      '<tr class="total"><td>คะแนนจัดอันดับ</td><td class="num">'+s.SCORE+'</td><td class="muted">ปรับน้ำหนักได้ที่ ข้อมูล › การจัดอันดับครูสอนแทน</td></tr></table>';
+      '<tr class="total"><td>คะแนนจัดอันดับ</td><td class="num">'+s.SCORE+'</td><td class="muted">ปรับน้ำหนักได้ที่ ข้อมูล › การจัดอันดับ</td></tr></table>';
   }
   // subject-group filter for "สอนแทน ไม่ต้องคืน": narrows the list, never locks it (a name search looks through everyone)
   A.subDeptOptions=function(cur, lessonDept, perPeriod){
@@ -283,20 +287,16 @@
       if(pk.slot!==slot){ pk.slot=slot; pk.sel=null; pk.chosen={}; pk.q=''; pk.sort='rank'; pk.mode=(args[2]==='sub')?'sub':'swap'; }
       var day=S.weekdayThai(date), me=ui.meId, meName=A.tName(me);
       var res=eng.search(me, day, String(per), {dateAbsent:date, preference:ui.pref, dateProposed:ui.dateProposed});
-      var back='<a class="backlink" href="#plan">'+icon('back')+'กลับไปแผน</a>';
+      var back='<a class="btn btn-sm btn-ghost backbtn" href="#plan">'+icon('back')+'กลับไปแผน</a>';
       if(res.valid!=='VALID')
-        return back+'<header class="page-head"><div><h1>หาคนแทน</h1><p>'+h(A.dLong(date))+' · คาบ '+h(per)+'</p></div></header>'+
+        return '<a class="backlink" href="#plan">'+icon('back')+'กลับไปแผน</a><header class="page-head"><div><h1>หาคนแทน</h1><p>'+h(A.dLong(date))+' · คาบ '+h(per)+'</p></div></header>'+
           '<div class="banner warn">'+icon('warn')+'<div><b>คาบนี้หาคนแทนด้วยโปรแกรมไม่ได้</b><p>'+h(res.message||'ไม่ใช่คาบสอนที่แลกได้')+'</p></div></div>';
+      A.bleed=true;
       var src=res.source, taken=A.entryAt(me, date, per).entry;
       var ctx=cur={me:me, meName:meName, meShort:A.short(meName), date:date, day:day, per:String(per), src:src, G:res.G, taken:taken, list:[], subs:[],
         dyn:new S.Dyn(eng, A.log(), me+'|'+date+'|'+per), p:{me:me, date1:date, per1:String(per), lunchP:res.lunch_p}};
 
-      var head=back+'<header class="page-head"><div><h1>หาคนแทน <span class="h1-sub">คาบ '+h(per)+' · '+h(A.dLong(date))+'</span></h1>'+
-        '<p><b>'+h(src.subject||'—')+'</b> '+h(A.cls(src.group))+' · ห้อง '+h(src.room||'—')+' · ผู้ลา '+h(meName)+'</p></div></header>';
-      if(taken) head+='<div class="banner info"><div>คาบนี้มีข้อเสนออยู่แล้ว: <b>'+h(A.partnerLabel(taken))+'</b> '+A.chip(taken.status)+
-        ' — <a href="#packet/'+encodeURIComponent(taken.me_id)+'/'+encodeURIComponent(A.partnerKey(taken))+'">เปิดดู</a> หรือยกเลิกรายการเดิมก่อนเลือกคนใหม่</div></div>';
-
-      var q=pk.q.trim().toLowerCase(), table, detail='', n=0, hidden=0;
+      var q=pk.q.trim().toLowerCase(), table, detail=null, n=0, hidden=0, foot='';
       if(pk.mode==='swap'){
         var cs=res.candidates.slice();
         cs.forEach(function(c){ settle(c, ctx); });
@@ -314,22 +314,22 @@
         else if(pk.sort==='name') cs.sort(function(a,b){ return a.Yname.localeCompare(b.Yname,'th') || (a._gb<b._gb?-1:1); });
         else cs.sort(function(a,b){ return a.rank-b.rank; });
         ctx.list=cs;
-        if(pk.sel===null && cs.length && window.innerWidth>=1080) pk.sel=ckey(cs[0]);
+        if(pk.sel===null && cs.length) pk.sel=ckey(cs[0]);
         var GMIN=+STORE.data.settings.SCORE_COLOR_GREEN_MIN, YMIN=+STORE.data.settings.SCORE_COLOR_YELLOW_MIN;
-        table='<table class="cands"><thead><tr><th>ครูสอนแทน</th><th>สอนคืนวันที่</th><th>คาบที่คุณไปสอนคืน</th><th>ข้อควรรู้</th><th class="num" title="คะแนนจัดอันดับ ไม่ใช่เปอร์เซ็นต์">อันดับ</th></tr></thead><tbody>'+
+        table='<table class="cand-tbl"><thead><tr><th>ครูสอนแทน</th><th>วันสอนคืน</th><th>ภาระวันลา</th><th>ข้อควรรู้</th><th class="num" title="คะแนนจัดอันดับ ไม่ใช่เปอร์เซ็นต์">อันดับ · คะแนน</th></tr></thead><tbody>'+
           cs.map(function(c){
-            var on=(ckey(c)===pk.sel), band=c.SCORE>=GMIN?'g':(c.SCORE>=YMIN?'y':'r');
-            return '<tr class="'+(on?'on':'')+'" data-act="candSel" data-key="'+h(ckey(c))+'" tabindex="0">'+
-              '<td><b>'+h(c.Yname)+'</b><span class="sub">'+h(c.Yid)+'</span></td>'+
-              '<td><b>'+h(A.dShort(c._gb))+'</b> คาบ '+h(c.per2)+'<span class="sub">'+h(wkLabel(c._off))+'</span></td>'+
-              '<td>แทน '+h(c.Ysub||'—')+'<span class="sub">ห้อง '+h(c.Yroom||'—')+'</span></td>'+
+            var on=(ckey(c)===pk.sel), band=c.SCORE>=GMIN?'g':(c.SCORE>=YMIN?'y':'r'), y1=c._dyn;
+            return '<tr class="'+(on?'on':'')+'" data-act="candSel" data-key="'+h(ckey(c))+'" tabindex="0"'+(on?' aria-selected="true"':'')+'>'+
+              '<td><span class="cand-name">'+h(c.Yname)+'</span><span class="cand-sub"><span class="mono">'+h(c.Yid)+'</span> · '+h(c.Ysub||'—')+'</span></td>'+
+              '<td><span class="cand-when"><span class="mono">'+h(A.dShort(c._gb))+'</span> · คาบ <span class="mono">'+h(A.pad2(c.per2))+'</span></span><span class="cand-sub">'+h(wkLabel(c._off))+' · ห้อง '+h(c.Yroom||'—')+'</span></td>'+
+              '<td>'+A.capBars(y1.before.y1.count, y1.after.y1.count)+'</td>'+
               '<td class="tags">'+tagHTML(tags(c, ctx))+'</td>'+
-              '<td class="num"><span class="score '+band+'" title="คะแนนจัดอันดับ '+c.SCORE+'">'+c.rank+'<i>'+c.SCORE+'</i></span></td></tr>';
+              scoreCell(c.rank, c.SCORE, band)+'</tr>';
           }).join('')+'</tbody></table>';
-        if(!cs.length) table=n?'<p class="empty">ไม่พบชื่อที่ค้นหา</p>':
+        if(!cs.length) table=n?'<p class="empty pad">ไม่พบชื่อที่ค้นหา</p>':
           '<div class="banner warn">'+icon('warn')+'<div><b>ไม่พบครูสอนแทนที่แลกกันแบบสอนคืนได้</b><p>ครูที่สอน '+h(A.cls(res.G))+' ไม่ว่างในคาบนี้ หรือคาบที่เขาสอนตรงกับเวลาที่ผู้ลาไม่ว่าง ลองดู “สอนแทน ไม่ต้องคืน” หรือบันทึกคนนอกสอนแทน</p></div></div>';
         var sel=cs.filter(function(c){ return ckey(c)===pk.sel; })[0];
-        detail=sel?swapDetail(sel, ctx):'';
+        detail=sel?swapDetail(sel, ctx):null;
       } else {
         var ss=findSubs(ctx); n=ss.length;
         var lessonDept=S.deptOf(src.subject), want=pk.dept==='lesson'?lessonDept:pk.dept, filtered=0;
@@ -337,40 +337,45 @@
         else if(want && want!=='all'){ var all=ss.length; ss=ss.filter(function(s){ return !!s.depts[want]; }); filtered=all-ss.length; }
         if(pk.sort==='name') ss.sort(function(a,b){ return a.Yname.localeCompare(b.Yname,'th'); });
         ctx.subs=ss;
-        if(pk.sel===null && ss.length && window.innerWidth>=1080) pk.sel=ckey(ss[0]);
+        if(pk.sel===null && ss.length) pk.sel=ckey(ss[0]);
         var GM=+STORE.data.settings.SCORE_COLOR_GREEN_MIN, YM=+STORE.data.settings.SCORE_COLOR_YELLOW_MIN;
-        table='<table class="cands"><thead><tr><th>ครูที่ว่างคาบนี้</th><th>สอนวันนั้น</th><th>สัปดาห์นี้</th><th>ข้อควรรู้</th><th class="num" title="คะแนนจัดอันดับ ไม่ใช่เปอร์เซ็นต์">อันดับ</th></tr></thead><tbody>'+
+        table='<table class="cand-tbl"><thead><tr><th>ครูที่ว่างคาบนี้</th><th>ภาระวันลา</th><th>สัปดาห์นี้</th><th>ข้อควรรู้</th><th class="num" title="คะแนนจัดอันดับ ไม่ใช่เปอร์เซ็นต์">อันดับ · คะแนน</th></tr></thead><tbody>'+
           ss.slice(0,120).map(function(s){
-            var band=s.SCORE>=GM?'g':(s.SCORE>=YM?'y':'r');
-            return '<tr class="'+(ckey(s)===pk.sel?'on':'')+'" data-act="candSel" data-key="'+h(ckey(s))+'" tabindex="0">'+
-              '<td><b>'+h(s.Yname)+'</b><span class="sub">'+h(s.Yid)+'</span></td><td>'+s.dc+' → '+(s.dc+1)+' คาบ</td><td>'+s.weekly+' → '+(s.weekly+1)+' คาบ</td>'+
-              '<td class="tags">'+tagHTML(subTags(s))+'</td>'+
-              '<td class="num"><span class="score '+band+'" title="คะแนนจัดอันดับ '+s.SCORE+'">'+s.rank+'<i>'+s.SCORE+'</i></span></td></tr>'; }).join('')+'</tbody></table>'+
-          (ss.length>120?'<p class="muted sm">แสดง 120 คนแรก — พิมพ์ชื่อเพื่อค้นหา</p>':'')+
-          (filtered?'<p class="muted sm">ซ่อน '+filtered+' คนจากกลุ่มสาระอื่น — พิมพ์ชื่อเพื่อค้นจากครูทุกคน หรือเลือก “ทุกกลุ่มสาระ”</p>':'');
-        if(!ss.length) table='<p class="empty">'+(q?'ไม่พบชื่อที่ค้นหา':(filtered?'ไม่มีครูในกลุ่มสาระนี้ที่ว่าง — เลือก “ทุกกลุ่มสาระ” หรือพิมพ์ชื่อครู':'ไม่มีครูที่ว่างในคาบนี้'))+'</p>';
+            var band=s.SCORE>=GM?'g':(s.SCORE>=YM?'y':'r'), on=ckey(s)===pk.sel;
+            return '<tr class="'+(on?'on':'')+'" data-act="candSel" data-key="'+h(ckey(s))+'" tabindex="0"'+(on?' aria-selected="true"':'')+'>'+
+              '<td><span class="cand-name">'+h(s.Yname)+'</span><span class="cand-sub mono">'+h(s.Yid)+'</span></td><td>'+A.capBars(s.dc, s.dc+1)+'</td>'+
+              '<td class="mono">'+s.weekly+' → '+(s.weekly+1)+' คาบ</td>'+
+              '<td class="tags">'+tagHTML(subTags(s))+'</td>'+scoreCell(s.rank, s.SCORE, band)+'</tr>'; }).join('')+'</tbody></table>'+
+          (ss.length>120?'<p class="muted sm pad">แสดง 120 คนแรก — พิมพ์ชื่อเพื่อค้นหา</p>':'')+
+          (filtered?'<p class="muted sm pad">ซ่อน '+filtered+' คนจากกลุ่มสาระอื่น — พิมพ์ชื่อเพื่อค้นจากครูทุกคน หรือเลือก “ทุกกลุ่มสาระ”</p>':'');
+        if(!ss.length) table='<p class="empty pad">'+(q?'ไม่พบชื่อที่ค้นหา':(filtered?'ไม่มีครูในกลุ่มสาระนี้ที่ว่าง — เลือก “ทุกกลุ่มสาระ” หรือพิมพ์ชื่อครู':'ไม่มีครูที่ว่างในคาบนี้'))+'</p>';
         var ssel=ss.filter(function(s){ return ckey(s)===pk.sel; })[0];
-        detail=ssel?subDetail(ssel, ctx):'';
+        detail=ssel?subDetail(ssel, ctx):null;
       }
-      var tools='<div class="tools"><div class="seg">'+
-          '<label><input type="radio" name="pkMode" value="swap" data-chg="pkMode"'+(pk.mode==='swap'?' checked':'')+'><span>สอนแทน แล้วไปสอนคืน</span></label>'+
+      var spec='<span class="slot-spec"><span class="mono">'+h(A.dMid(date))+' · คาบ '+h(A.pad2(per))+'</span><span><strong>'+h(src.subject||'—')+'</strong> '+h(A.cls(src.group))+'</span><span>ห้อง '+h(src.room||'—')+'</span></span>';
+      var count='<span class="pick-count">'+(pk.mode==='swap'
+        ? 'พบ <b class="mono">'+n+'</b> ตัวเลือก · ทุกคนสอน '+h(A.cls(res.G))+' และว่างตรงกันทั้งสองคาบ'+(hidden?' · ซ่อน '+hidden+' ที่ไม่มีวันคืนที่ใช้ได้':'')
+        : 'พบ <b class="mono">'+n+'</b> คนที่ว่างคาบนี้ · ไม่ต้องมีคาบแลกคืน')+'</span>';
+      var opts=pk.mode==='swap'?'<details class="opts"><summary>'+icon('edit')+'ตัวเลือกขั้นสูง</summary><div class="opts-pop">'+
+        '<label class="fld"><span>ให้เสนอวันสอนคืนไปทาง</span><select class="sel" data-chg="pkPref">'+['อนาคต','อดีต','ใกล้ที่สุด'].map(function(p){ return '<option'+(p===ui.pref?' selected':'')+'>'+p+'</option>'; }).join('')+'</select></label>'+
+        '<label class="fld"><span>วันที่เสนอ (ใช้เตือนการบันทึกย้อนหลัง)</span><input type="date" class="inp" data-chg="pkProposed" value="'+h(ui.dateProposed)+'"></label></div></details>':'';
+      var tools='<div class="pick-tools"><div class="seg">'+
+          '<label><input type="radio" name="pkMode" value="swap" data-chg="pkMode"'+(pk.mode==='swap'?' checked':'')+'><span>แลกคาบ (มีสอนคืน)</span></label>'+
           '<label><input type="radio" name="pkMode" value="sub" data-chg="pkMode"'+(pk.mode==='sub'?' checked':'')+'><span>สอนแทน ไม่ต้องคืน</span></label></div>'+
-        '<button class="btn btn-sm btn-ghost" data-act="extOpen" data-date="'+h(date)+'" data-per="'+h(per)+'"'+((A.readOnly()||taken)?' disabled':'')+'>'+icon('plus')+'คนนอกสอนแทน</button>'+
-        '<span class="grow"></span>'+
+        '<button class="btn btn-sm" data-act="extOpen" data-date="'+h(date)+'" data-per="'+h(per)+'"'+((A.readOnly()||taken)?' disabled':'')+'>'+icon('plus')+'คนนอกสอนแทน</button>'+
+        '<span class="spacer"></span>'+
         (pk.mode==='sub'?'<select class="sel" data-chg="pkDept" aria-label="กลุ่มสาระ">'+A.subDeptOptions(pk.dept, S.deptOf(src.subject))+'</select>':'')+
-        '<label class="search">'+icon('search')+'<input id="pkQ" class="inp" type="search" placeholder="ค้นชื่อครู" value="'+h(pk.q)+'" data-inp="pkQ"></label>'+
+        '<label class="search">'+icon('search')+'<input id="pkQ" class="inp" type="search" placeholder="ค้นชื่อหรือรหัสครู" value="'+h(pk.q)+'" data-inp="pkQ" aria-label="ค้นชื่อครู"></label>'+
         '<select class="sel" data-chg="pkSort" aria-label="เรียงตาม">'+
           (pk.mode==='swap'?'<option value="rank"'+(pk.sort==='rank'?' selected':'')+'>เรียงตามอันดับแนะนำ</option><option value="date"'+(pk.sort==='date'?' selected':'')+'>เรียงตามวันสอนคืน</option>'
                             :'<option value="rank"'+(pk.sort!=='name'?' selected':'')+'>เรียงตามอันดับแนะนำ</option>')+
-          '<option value="name"'+(pk.sort==='name'?' selected':'')+'>เรียงตามชื่อ</option></select></div>';
-      var opts=pk.mode==='swap'?'<details class="opts"><summary>ตัวเลือกการค้นหา</summary><div class="row2">'+
-        '<label class="fld"><span>ให้เสนอวันสอนคืนไปทาง</span><select class="sel" data-chg="pkPref">'+['อนาคต','อดีต','ใกล้ที่สุด'].map(function(p){ return '<option'+(p===ui.pref?' selected':'')+'>'+p+'</option>'; }).join('')+'</select></label>'+
-        '<label class="fld"><span>วันที่เสนอ (ใช้เตือนการบันทึกย้อนหลัง)</span><input type="date" class="inp" data-chg="pkProposed" value="'+h(ui.dateProposed)+'"></label></div></details>':'';
-      var count='<p class="count">'+(pk.mode==='swap'
-        ? 'พบ '+n+' ตัวเลือก — ทุกคนสอน '+h(A.cls(res.G))+' และว่างตรงกันทั้งสองคาบ'+(hidden?' · ซ่อน '+hidden+' ตัวเลือกที่ไม่มีวันสอนคืนที่ใช้ได้':'')
-        : 'พบ '+n+' คนที่ว่างในคาบนี้ — ไม่ต้องมีคาบมาแลกคืน เรียงตามคะแนนจัดอันดับสอนแทน')+'</p>';
-      return head+tools+opts+count+'<div class="pick'+(detail?' has-det':'')+'"><div class="pick-l">'+table+'</div>'+
-        '<aside class="det" id="det">'+(detail||'<p class="empty">เลือกครูจากรายการ เพื่อดูวันสอนคืน ข้อควรรู้ และตารางจำลองสองฝ่าย</p>')+'</aside></div>';
+          '<option value="name"'+(pk.sort==='name'?' selected':'')+'>เรียงตามชื่อ</option></select>'+opts+'</div>';
+      var bar='<div class="pick-bar"><div class="pick-bar-top"><div class="pick-title-grp">'+back+'<h1>หาคนแทน</h1>'+spec+'</div>'+count+'</div>'+tools+'</div>';
+      var notice=taken?'<div class="banner info pick-notice"><div>คาบนี้มีข้อเสนออยู่แล้ว: <b>'+h(A.partnerLabel(taken))+'</b> '+A.chip(taken.status)+
+        ' — <a href="#packet/'+encodeURIComponent(taken.me_id)+'/'+encodeURIComponent(A.partnerKey(taken))+'">เปิดดู</a> หรือยกเลิกรายการเดิมก่อนเลือกคนใหม่</div></div>':'';
+      return '<div class="pick-page">'+bar+notice+'<div class="pick-workspace"><div class="cand-pane" data-scroll-key="pickCands">'+table+'</div>'+
+        '<aside class="inspector" id="det"><div class="insp-scroll" data-scroll-key="pickInsp">'+(detail?detail.body:'<p class="empty">เลือกครูจากรายการ เพื่อดูวันสอนคืน ข้อควรรู้ และตารางจำลองสองฝ่าย</p>')+'</div>'+
+        (detail?'<div class="insp-foot">'+detail.foot+'</div>':'')+'</aside></div></div>';
     }
   };
 
@@ -381,7 +386,8 @@
     return cur.subs.filter(function(s){ return ckey(s)===pk.sel; })[0]||null;
   }
   function makeEntry(ga){ var s=selected(); if(!s) return null; return pk.mode==='swap' ? swapEntry(s, cur, ga) : subEntry(s, cur); }
-  A.acts.candSel=function(el){ pk.sel=el.getAttribute('data-key'); document.body.classList.add('det-open'); A.rerender(); };
+  function focusSel(){ var tr=document.querySelector('.cand-tbl tr.on'); if(tr){ tr.focus({preventScroll:true}); tr.scrollIntoView({block:'nearest'}); } }
+  A.acts.candSel=function(el){ var k=el.getAttribute('data-key'); if(k===pk.sel) return; pk.sel=k; var y=document.querySelector('.insp-scroll'); if(y) y.scrollTop=0; A.rerender(); focusSel(); };
   A.acts.detClose=function(){ pk.sel=null; document.body.classList.remove('det-open'); A.rerender(); };
   A.acts.wkPick=function(el){ pk.chosen[el.getAttribute('data-key')]=+el.getAttribute('data-off'); A.rerender(); };
   A.chgs.pkMode=function(el){ pk.mode=el.value; pk.sel=null; pk.sort='rank'; A.rerender(); };
@@ -405,8 +411,14 @@
     A.go('#packet/draft');
   };
   document.addEventListener('keydown', function(ev){
-    if(ev.key!=='Enter' && ev.key!==' ') return;
-    var tr=ev.target.closest && ev.target.closest('tr[data-act="candSel"]');
-    if(tr && ev.target===tr){ ev.preventDefault(); A.acts.candSel(tr); }
+    if(A.route.name!=='pick' || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    var t=ev.target, tr=t.closest && t.closest('tr[data-act="candSel"]');
+    if((ev.key==='Enter' || ev.key===' ') && tr && t===tr){ ev.preventDefault(); A.acts.candSel(tr); return; }
+    if(ev.key!=='ArrowDown' && ev.key!=='ArrowUp') return;
+    // ↑/↓ walk the candidate list unless the user is typing or choosing in a control
+    if(!tr && t.closest && t.closest('input,select,textarea,[contenteditable],dialog')) return;
+    var rows=[].slice.call(document.querySelectorAll('.cand-tbl tr[data-act="candSel"]')); if(!rows.length) return;
+    var i=rows.indexOf(document.querySelector('.cand-tbl tr.on')), j=ev.key==='ArrowDown'?Math.min(rows.length-1,i+1):Math.max(0,i-1);
+    ev.preventDefault(); if(i<0) j=0; if(j!==i) A.acts.candSel(rows[j]);
   });
 })();

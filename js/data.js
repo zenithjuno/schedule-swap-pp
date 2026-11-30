@@ -209,7 +209,7 @@
       ws('ห้องที่ไม่รู้จัก', w.room, function(it){ return 'ห้อง “'+h(it.room)+'”'; })+ws('ห้อง 4 หลักที่ไม่ขึ้นต้นด้วย 1', w.fourdig, function(it){ return 'ห้อง “'+h(it.room)+'”'; })+
       ws('รหัสวิชาผิดรูปแบบ', w.subj, function(it){ return 'รหัสวิชา “'+h(it.subject)+'”'; })+
       (imp.changed.length?'<details><summary>คาบซ่อมเสริมที่แปลงเป็นคาบสอน ('+imp.changed.length+')</summary><ul class="rlist">'+imp.changed.slice(0,60).map(function(ch){
-        return '<li><span class="rn">'+h(ch.before.teacher_id)+'</span>'+h(ch.before.day)+' คาบ '+h(ch.before.period)+': <code>'+h(ch.before.raw)+'</code> → '+h(ch.after.group)+' ห้อง '+h(ch.after.room)+(ch.ambiguous?' <span class="tag warn">ตีความได้ 2 แบบ</span>':'')+'</li>'; }).join('')+'</ul></details>':'');
+        return '<li><span class="rn">'+h(ch.before.teacher_id)+'</span>'+h(ch.before.day)+' คาบ '+h(ch.before.period)+': <code>'+h(ch.before.raw)+'</code> → '+h(ch.after.group)+' ห้อง '+h(ch.after.room)+(ch.ambiguous?' '+A.note('ตีความได้ 2 แบบ','warn'):'')+'</li>'; }).join('')+'</ul></details>':'');
     return '<div class="report '+(hard?'warn':'ok')+'"><b>'+(hard?'รูปแบบถูกต้อง แต่มีจุดที่ควรดูก่อนใช้':'รูปแบบถูกต้อง พร้อมใช้งาน')+'</b>'+
       '<dl class="stats"><div><dt>ครู</dt><dd>'+teacherCount(rows)+' คน</dd></div><div><dt>แถว</dt><dd>'+rows.length.toLocaleString()+'</dd></div>'+
       '<div><dt>คาบรวมห้อง</dt><dd>'+rows.filter(function(d){ return d.group.indexOf(',')!==-1; }).length+'</dd></div><div><dt>ซ่อมเสริม</dt><dd>'+imp.changed.length+'</dd></div>'+
@@ -273,11 +273,11 @@
     var sem=A.sem(), labels=STORE.semesterLabels();
     if(!sem) return '';
     var pb=S.phonebook(), nPh=Object.keys(pb.map||{}).length, stale=S.phoneIsStale(), cp=STORE.data.previewCopy;
-    return '<section class="card" id="sec-sem"><h2 class="card-h">ข้อมูลในเครื่องนี้</h2>'+
-      '<dl class="stats"><div><dt>ภาคเรียน</dt><dd>'+h(sem.meta.label)+(sem.meta.archived?' <span class="tag warn">อ่านอย่างเดียว</span>':'')+'</dd></div>'+
+    return '<section class="card" id="sec-sem"><h2 class="card-h">สถานะภาคเรียนในเครื่องนี้</h2>'+
+      '<dl class="stats"><div><dt>ภาคเรียน</dt><dd>'+h(sem.meta.label)+(sem.meta.archived?' '+A.note('อ่านอย่างเดียว','warn'):'')+'</dd></div>'+
       '<div><dt>ช่วงเวลา</dt><dd>'+h(S.thaiDate(sem.meta.startDate))+' – '+h(S.thaiDate(sem.meta.endDate))+'</dd></div>'+
       '<div><dt>ครู</dt><dd>'+teacherCount(sem.schedule)+' คน</dd></div>'+
-      '<div><dt>เบอร์ติดต่อ</dt><dd>'+nPh+' เบอร์'+(nPh&&stale?' <span class="tag warn">ก่อนเปิดเทอมนี้</span>':'')+'</dd></div>'+
+      '<div><dt>เบอร์ติดต่อ</dt><dd>'+nPh+' เบอร์'+(nPh&&stale?' '+A.note('ก่อนเปิดเทอมนี้','warn'):'')+'</dd></div>'+
       '<div><dt>รายการแลกคาบ</dt><dd>'+(sem.log||[]).length+'</dd></div><div><dt>รอบการลา</dt><dd>'+(sem.leaves||[]).length+'</dd></div>'+
       '<div><dt>พื้นที่ที่ใช้</dt><dd>'+S.storageUsedMB().toFixed(2)+' MB</dd></div></dl>'+
       (labels.length>1?'<label class="fld inline"><span>สลับภาคเรียน</span><select class="sel" data-chg="semSwitch">'+labels.map(function(l){
@@ -338,7 +338,7 @@
       '<details><summary>ล้างข้อมูล</summary><p class="hint">ล้างแล้วกู้คืนไม่ได้ — สำรองข้อมูลก่อน เบอร์ติดต่อและการตั้งค่าไม่ถูกลบ</p>'+
         '<div class="rowline"><span>ล้างเฉพาะรายการแลกคาบของภาคเรียนนี้</span><input class="inp" id="clrLog" placeholder="พิมพ์คำว่า ล้าง" autocomplete="off"><button class="btn btn-sm btn-danger-ghost" data-act="clearLog">ล้างรายการ</button></div>'+
         '<div class="rowline"><span>ล้างทั้งหมด เริ่มจากศูนย์</span><input class="inp" id="clrAll" placeholder="พิมพ์คำว่า ล้าง" autocomplete="off"><button class="btn btn-sm btn-danger-ghost" data-act="clearAll">ล้างทั้งหมด</button></div></details>'+
-      note('admin')+'</section>';
+      note('admin')+note('backup')+'</section>';   // the offline .html export reports under 'backup'
   }
   function secGuide(){
     return '<section class="card" id="sec-guide"><h2 class="card-h">ใช้งานอย่างไร</h2><ol class="guide">'+
@@ -349,11 +349,19 @@
       '<li><b>อนุมัติแล้ว</b> — เปลี่ยนสถานะ ตารางสอนจริงจะปรับตาม</li></ol>'+
       '<p class="hint">ข้อมูลอยู่ในเบราว์เซอร์ของเครื่องนี้เท่านั้น ไม่ถูกส่งไปที่ใด · เปลี่ยนเครื่องหรือเบราว์เซอร์ต้องนำไฟล์สำรองไปวางที่เครื่องใหม่</p></section>';
   }
+  // three sub-tabs instead of one long stack; deep links (#data/<section>) open the tab that holds the section
+  var dtab=1, TABS=[[1,'ข้อมูลของฉัน'],[2,'การจัดอันดับ'],[3,'สำหรับผู้ดูแลและเครื่องมือ']];
+  var SEC_TAB={sem:1, 'in':1, out:1, guide:1, settings:2, prep:3, admin:3};
   A.pages.data={
-    render:function(){
-      return '<header class="page-head"><div><h1>ข้อมูล</h1><p>นำข้อมูลเข้า ส่งออก และตั้งค่า — ข้อมูลของเว็บนี้แยกจากเว็บเดิม (legacy)</p></div></header>'+
-        (STORE.loadError?'<div class="banner bad">'+icon('warn')+'<div><b>อ่านข้อมูลเดิมในเครื่องไม่สำเร็จ</b><p>'+h(STORE.loadError)+'</p><p>โปรแกรมจะไม่บันทึกทับข้อมูลเดิม — ใช้ “ล้างทั้งหมด” ในเครื่องมืออื่น แล้วนำไฟล์สำรองมาวางใหม่</p></div></div>':'')+
-        '<div class="data-grid"><div>'+secSemester()+secIn()+secOut()+secPrep()+'</div><div>'+secSettings()+secAdmin()+secGuide()+'</div></div>';
+    render:function(args){
+      if(args[0] && SEC_TAB[args[0]]) dtab=SEC_TAB[args[0]];
+      var body = dtab===2 ? '<div class="data-one">'+secSettings()+'</div>'
+               : dtab===3 ? '<div class="data-grid"><div>'+secPrep()+'</div><div>'+secAdmin()+'</div></div>'
+               : '<div class="data-grid"><div>'+secSemester()+secIn()+'</div><div>'+secOut()+secGuide()+'</div></div>';
+      return '<header class="page-head"><div><h1>ข้อมูลและตั้งค่า</h1><p>นำข้อมูลเข้า ส่งออก และตั้งค่า — ข้อมูลของเว็บนี้แยกจากเว็บเดิม (legacy)</p></div></header>'+
+        (STORE.loadError?'<div class="banner bad">'+icon('warn')+'<div><b>อ่านข้อมูลเดิมในเครื่องไม่สำเร็จ</b><p>'+h(STORE.loadError)+'</p><p>โปรแกรมจะไม่บันทึกทับข้อมูลเดิม — ใช้ “ล้างทั้งหมด” ในแท็บ “สำหรับผู้ดูแลและเครื่องมือ” แล้วนำไฟล์สำรองมาวางใหม่</p></div></div>':'')+
+        '<div class="subtabs" role="tablist">'+TABS.map(function(t){ return '<button class="subtab'+(t[0]===dtab?' on':'')+'" role="tab" data-act="dataTab" data-tab="'+t[0]+'" aria-selected="'+(t[0]===dtab?'true':'false')+'">'+t[1]+'</button>'; }).join('')+'</div>'+
+        body;
     },
     after:function(view, args){
       if(args[0]){ var el=document.getElementById('sec-'+args[0]); if(el){ el.scrollIntoView({block:'start'}); el.classList.add('flash'); } }
@@ -410,13 +418,14 @@
     if(key==='GIVEBACK_PREFERENCE') ui.pref=v;
     deriveAll(); A.invalidate(); STORE.save(); A.rerender();
   };
+  A.acts.dataTab=function(el){ dtab=+el.getAttribute('data-tab'); if(A.route.args[0]) A.go('#data'); else A.rerender(false); };
   A.acts.resetSettings=function(){
     A.ask({title:'คืนค่าการจัดอันดับทั้งหมด?', body:'<p>น้ำหนักคะแนน เกณฑ์ และคาบพักกลางวันจะกลับเป็นค่าเริ่มต้น ข้อมูลตารางและรายการแลกคาบไม่ถูกแตะ</p>', ok:'คืนค่า'}).then(function(y){
       if(!y) return; STORE.data.settings=S.settingsDefaults(); ui.pref=null; deriveAll(); A.invalidate(); STORE.save(); A.rerender(); });
   };
   A.acts.selfTest=function(){
     var box=document.getElementById('selfTestResult'); box.innerHTML='<p class="muted">กำลังตรวจสอบ…</p>';
-    function line(c){ return '<li class="'+(c.ok?'ok':'bad')+'">'+(c.ok?'✓':'✗')+' '+h(c.id)+' <span class="muted">('+h(c.label)+')</span>'+(c.ok?'':' — '+h(c.detail))+'</li>'; }
+    function line(c){ return '<li class="'+(c.ok?'ok':'bad')+'">'+icon(c.ok?'check':'x')+' '+h(c.id)+' <span class="muted">('+h(c.label)+')</span>'+(c.ok?'':' — '+h(c.detail))+'</li>'; }
     function show(res){
       var lt=S.runLedgerTests(), out='';
       if(res && res.ok) out+='<p class="'+(res.allGreen?'okline':'err')+'">กลไกคำนวณ: '+res.passed+'/'+res.total+' กรณี · ตรวจ '+res.fields+' ค่า</p><ul class="tests">'+res.cases.map(line).join('')+'</ul>';

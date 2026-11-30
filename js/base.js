@@ -20,7 +20,7 @@
     back:'M15 5l-7 7 7 7', plus:'M12 5v14M5 12h14', x:'M6 6l12 12M18 6L6 18',
     warn:'M12 4l9 16H3zM12 10v4M12 17h.01', swap:'M7 7h11l-3-3M17 17H6l3 3',
     user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', check:'M5 12l5 5 9-10',
-    copy:'M9 9h10v11H9zM5 15V4h10', edit:'M4 20h4L19 9l-4-4L4 16zM14 6l4 4', chev:'M9 6l6 6-6 6',
+    copy:'M9 9h10v11H9zM5 15V4h10', edit:'M4 20h4L19 9l-4-4L4 16zM14 6l4 4', chev:'M9 6l6 6-6 6', chevDown:'M6 9l6 6 6-6',
     eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
     down:'M12 4v12M6 11l6 6 6-6M5 20h14', up:'M12 20V8M6 13l6-6 6 6M5 4h14', trash:'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13'
   };
@@ -73,7 +73,21 @@
   var ST={'เสนอ':{c:'prop',t:'เสนอ',d:'กำลังคุยกับครูปลายทาง'},'รออนุมัติ':{c:'wait',t:'รออนุมัติ',d:'ตกลงกันแล้ว รอผู้บริหารอนุมัติ'},
           'อนุมัติแล้ว':{c:'done',t:'อนุมัติแล้ว',d:'มีผลในตารางสอนจริง'},'ยกเลิก':{c:'cancel',t:'ยกเลิก',d:'ไม่จองคาบอีกต่อไป'}};
   A.ST=ST; A.STATUSES=['เสนอ','รออนุมัติ','อนุมัติแล้ว','ยกเลิก'];
-  A.chip=function(st, extra){ var m=ST[st]||{c:'none',t:st}; return '<span class="chip st-'+m.c+'">'+h(m.t)+(extra?' '+extra:'')+'</span>'; };
+  // status = a 7px geometric dot + coloured label (no pills); A.chip keeps its old name for callers
+  A.chip=function(st, extra){ var m=ST[st]||{c:'none',t:st}; return '<span class="st st-'+m.c+'">'+h(m.t)+(extra?' '+extra:'')+'</span>'; };
+  A.stLabel=function(c, text){ return '<span class="st st-'+c+'">'+h(text)+'</span>'; };
+  // inline semantic notes (replace tag soup): lv = warn | ok | info | bad | '' ; items = [{t, lv}]
+  A.notes=function(items, empty){
+    if(!items.length) return empty==null?'<span class="muted">—</span>':empty;
+    return '<span class="note-list">'+items.map(function(x){ return '<span class="note-item'+(x.lv?' '+x.lv:'')+'">'+h(x.t)+'</span>'; }).join('')+'</span>'; };
+  A.note=function(t, lv){ return '<span class="note-item'+(lv?' '+lv:'')+'">'+h(t)+'</span>'; };
+  // capacity micro-bar: periods taught that day before → after; cells past the overload threshold turn amber
+  A.capBars=function(before, after, extra){
+    var OT=+STORE.data.settings.DAY_OVERLOAD_THRESHOLD||5, n=Math.max(5, OT, after), bars='';
+    for(var i=1;i<=n;i++) bars+='<i class="'+(i<=before?'fill':(i<=after?(i>OT?'over':'add'):''))+'"></i>';
+    return '<span class="cap-cell"><span class="cap-val">'+before+' → <strong class="'+(after>OT?'over':'')+'">'+after+'</strong> คาบ</span>'+
+      '<span class="cap-bars" aria-hidden="true">'+bars+'</span>'+(extra?'<span class="cap-x">'+h(extra)+'</span>':'')+'</span>'; };
+  A.pad2=function(n){ n=String(n); return n.length<2?'0'+n:n; };
   A.statusSelect=function(e){
     return '<select class="sel st-sel st-'+(ST[e.status]||{}).c+'" data-chg="setStatus" data-id="'+h(e.id)+'" aria-label="สถานะ"'+(A.readOnly()?' disabled':'')+'>'+
       A.STATUSES.map(function(s){ return '<option value="'+s+'"'+(s===e.status?' selected':'')+'>'+s+'</option>'; }).join('')+'</select>';
@@ -183,25 +197,25 @@
       if(S.isSubOnly(e)){
         var who=h(y)+(S.isExternalSub(e)?' (นอกระบบ'+(e.y_note?' · '+h(e.y_note):'')+')':'');
         notes.push(pre+'มีผู้มาสอนแทน — '+y+(S.isExternalSub(e)?' (นอกระบบ)':'')+'; ไม่มีการสอนคืน '+stamp);
-        return {cls:'tt-out'+cls, html:'<div class="tt-cell"><div class="tt-mark">'+dr+'มีคนแทน</div><div class="tt-sub">'+h(meClass)+'</div><div class="tt-by">ผู้สอนแทน: '+who+'</div></div>'};
+        return {cls:'tt-out'+cls, html:'<div class="tt-cell"><div class="tt-flag">'+dr+'มีคนแทน</div><div class="tt-sub">'+h(meClass)+'</div><div class="tt-by">ผู้สอนแทน: '+who+'</div></div>'};
       }
       notes.push(pre+'คาบของครูคนนี้ ('+meClass+') ย้ายไป '+mv(e.day_back,e.per_back,e.date_back)+'; '+y+' ใช้เวลานี้สอน '+yClass+' — '+stamp);
-      return {cls:'tt-out'+cls, html:'<div class="tt-cell"><div class="tt-mark">'+dr+'ย้ายออก</div><div class="tt-main">→ '+h(mv(e.day_back,e.per_back,e.date_back))+'</div><div class="tt-sub">'+h(meClass)+'</div><div class="tt-by">แลกกับ: '+h(y)+'</div></div>'};
+      return {cls:'tt-out'+cls, html:'<div class="tt-cell"><div class="tt-flag">'+dr+'ย้ายออก</div><div class="tt-main">→ '+h(mv(e.day_back,e.per_back,e.date_back))+'</div><div class="tt-sub">'+h(meClass)+'</div><div class="tt-by">แลกกับ: '+h(y)+'</div></div>'};
     }
     if(m.role==='yIn'){
       if(S.isSubOnly(e)){
         notes.push(pre+'สอนแทน '+me+' — '+meClass+'; ไม่มีการสอนคืน '+stamp);
-        return {cls:'tt-in'+cls, html:'<div class="tt-cell"><div class="tt-mark">'+dr+'สอนแทน</div><div class="tt-main">'+h(e.subject_give||'—')+'</div><div class="tt-sub">'+h(A.cls(e.group_give))+' · ห้อง '+h(e.room_give||'—')+'</div><div class="tt-by">แทน '+h(me)+'</div></div>'};
+        return {cls:'tt-in'+cls, html:'<div class="tt-cell"><div class="tt-flag">'+dr+'สอนแทน</div><div class="tt-main">'+h(e.subject_give||'—')+'</div><div class="tt-sub">'+h(A.cls(e.group_give))+' · ห้อง '+h(e.room_give||'—')+'</div><div class="tt-by">แทน '+h(me)+'</div></div>'};
       }
       notes.push(pre+'คาบของครูคนนี้ ('+yClass+') ย้ายมาจาก '+mv(e.day_back,e.per_back,e.date_back)+'; ใช้เวลาแทน '+me+' — '+stamp);
-      return {cls:'tt-in'+cls, html:'<div class="tt-cell"><div class="tt-mark">'+dr+'ย้ายเข้า</div><div class="tt-main">'+h(e.y_sub||'—')+'</div><div class="tt-sub">'+h(A.cls(e.group_give))+' · ห้อง '+h(yRoom||'—')+'</div><div class="tt-by">จาก '+h(mv(e.day_back,e.per_back,e.date_back))+'</div></div>'};
+      return {cls:'tt-in'+cls, html:'<div class="tt-cell"><div class="tt-flag">'+dr+'ย้ายเข้า</div><div class="tt-main">'+h(e.y_sub||'—')+'</div><div class="tt-sub">'+h(A.cls(e.group_give))+' · ห้อง '+h(yRoom||'—')+'</div><div class="tt-by">จาก '+h(mv(e.day_back,e.per_back,e.date_back))+'</div></div>'};
     }
     if(m.role==='yOut'){
       notes.push(pre+'คาบของครูคนนี้ ('+yClass+') ย้ายไป '+mv(e.day_give,e.per_give,e.date_absent)+'; '+me+' ใช้เวลานี้สอน '+meClass+' — '+stamp);
-      return {cls:'tt-out'+cls, html:'<div class="tt-cell"><div class="tt-mark">'+dr+'ย้ายออก</div><div class="tt-main">→ '+h(mv(e.day_give,e.per_give,e.date_absent))+'</div><div class="tt-sub">'+h(yClass)+'</div><div class="tt-by">แลกกับ: '+h(me)+'</div></div>'};
+      return {cls:'tt-out'+cls, html:'<div class="tt-cell"><div class="tt-flag">'+dr+'ย้ายออก</div><div class="tt-main">→ '+h(mv(e.day_give,e.per_give,e.date_absent))+'</div><div class="tt-sub">'+h(yClass)+'</div><div class="tt-by">แลกกับ: '+h(me)+'</div></div>'};
     }
     notes.push(pre+'คาบของครูคนนี้ ('+meClass+') ย้ายมาจาก '+mv(e.day_give,e.per_give,e.date_absent)+'; ใช้เวลาแทน '+y+' — '+stamp);
-    return {cls:'tt-in'+cls, html:'<div class="tt-cell"><div class="tt-mark">'+dr+'ย้ายเข้า</div><div class="tt-main">'+h(e.subject_give||'—')+'</div><div class="tt-sub">'+h(A.cls(e.group_give))+' · ห้อง '+h(e.room_give||'—')+'</div><div class="tt-by">จาก '+h(mv(e.day_give,e.per_give,e.date_absent))+'</div></div>'};
+    return {cls:'tt-in'+cls, html:'<div class="tt-cell"><div class="tt-flag">'+dr+'ย้ายเข้า</div><div class="tt-main">'+h(e.subject_give||'—')+'</div><div class="tt-sub">'+h(A.cls(e.group_give))+' · ห้อง '+h(e.room_give||'—')+'</div><div class="tt-by">จาก '+h(mv(e.day_give,e.per_give,e.date_absent))+'</div></div>'};
   }
   A.ttWeek=function(tid, weekStart, entries, opt){
     opt=opt||{};
@@ -214,7 +228,7 @@
         var ms=ttMatches(tid, dateISO, per, entries), cell;
         if(ms.length>1){
           notes.push('คาบ '+per+' วัน'+dy+': มี '+ms.length+' รายการซ้อนกันในคาบเดียว — ต้องแก้รายการแลกคาบก่อนใช้ตารางนี้');
-          cell={cls:'tt-clash', html:'<div class="tt-cell"><div class="tt-mark">สอนซ้อน '+ms.length+' รายการ</div><div class="tt-by">ตารางนี้ยังใช้ไม่ได้จนกว่าจะแก้</div></div>'};
+          cell={cls:'tt-clash', html:'<div class="tt-cell"><div class="tt-flag">สอนซ้อน '+ms.length+' รายการ</div><div class="tt-by">ตารางนี้ยังใช้ไม่ได้จนกว่าจะแก้</div></div>'};
           changed++;
         } else if(ms.length===1){ cell=ttSwap(ms[0], dy, per, notes); changed++; if(ms[0].e.status!=='อนุมัติแล้ว') anyDraft=true; }
         else cell=ttBase(eng, tid, dy, String(per));
@@ -222,13 +236,13 @@
       }
       body+='</tr>';
     });
-    var head='<tr><th class="tt-corner">วัน</th>'; for(var p=1;p<=9;p++) head+='<th>คาบ '+p+'</th>'; head+='</tr>';
+    var head='<tr><th class="tt-corner">วัน</th>'; for(var p=1;p<=9;p++) head+='<th>คาบ '+A.pad2(p)+'</th>'; head+='</tr>';
     return '<section class="tt-week'+(anyDraft?' is-draft':'')+'">'+
       '<header class="tt-head"><div><h3 class="tt-title">'+h(opt.title||('ตารางสอน '+(t?t.name:tid)))+'</h3>'+
         '<p class="tt-subtitle">สัปดาห์ '+h(A.span(weekStart, S.ttAddDays(weekStart,4)))+(opt.note?' · '+h(opt.note):'')+'</p></div>'+
         '<div class="tt-meta">'+(anyDraft?'<span class="tt-stamp">ตารางจำลอง — มีข้อเสนอที่ยังไม่อนุมัติ</span>':'')+
           '<span>รหัสครู '+h(tid)+' · ภาคเรียน '+h(meta.label||'—')+'</span></div></header>'+
-      '<div class="tt-scroll"><table class="tt-table"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+
+      '<div class="tt-scroll"><table class="tt-table tt-grid"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+
       (notes.length?'<ol class="tt-foot">'+notes.map(function(n){ return '<li>'+h(n)+'</li>'; }).join('')+'</ol>':
         (opt.quietEmpty?'':'<p class="tt-foot-none">สัปดาห์นี้ไม่มีคาบที่เปลี่ยนแปลง</p>'))+
     '</section>';
@@ -290,7 +304,7 @@
         first.map(function(id){ return A.teacher(id); }).filter(Boolean).concat(list.filter(function(t){ return first.indexOf(t.id)<0; }));
       shown=base.slice(0,80); if(act>=shown.length) act=0;
       ul.innerHTML=shown.length?shown.map(function(t,i){
-        return '<li role="option" data-id="'+h(t.id)+'" class="'+(i===act?'on ':'')+(t.id===cur?'cur':'')+'"><b>'+h(t.name)+'</b><span>'+h(t.id)+'</span></li>'; }).join('')+
+        return '<li role="option" data-id="'+h(t.id)+'" class="'+(i===act?'on ':'')+(t.id===cur?'cur':'')+'"><b>'+h(t.name)+(t.id===cur?icon('check'):'')+'</b><span>'+h(t.id)+'</span></li>'; }).join('')+
         (base.length>80?'<li class="more">… พิมพ์เพื่อค้นหาเพิ่ม ('+base.length+' คน)</li>':'')
         :'<li class="more">ไม่พบครูที่ตรงกับคำค้น</li>';
     }
@@ -362,21 +376,28 @@
     parse();
     var view=document.getElementById('view'), form=document.getElementById('formView'), r=A.route;
     var nav=(A.pages[r.name].nav)||r.name;
-    document.querySelectorAll('.nav a').forEach(function(a){ a.classList.toggle('on', a.getAttribute('data-nav')===nav); });
+    document.querySelectorAll('.topnav a').forEach(function(a){ var on=a.getAttribute('data-nav')===nav; a.classList.toggle('on', on); if(on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
     document.body.setAttribute('data-route', r.name);
     A.renderShell();
     var isForm=(r.name==='form');
     view.hidden=isForm; form.hidden=!isForm;
     try{
       if(isForm) A.pages.form.render(form, r.args);
-      else { view.innerHTML=A.pages[r.name].render(r.args)||''; if(A.pages[r.name].after) A.pages[r.name].after(view, r.args); }
+      else { A.bleed=false; view.innerHTML=A.pages[r.name].render(r.args)||''; view.classList.toggle('bleed', !!A.bleed); if(A.pages[r.name].after) A.pages[r.name].after(view, r.args); }
     }catch(err){
       console.error(err);
-      view.hidden=false; form.hidden=true;
-      view.innerHTML='<div class="banner bad">'+icon('warn')+'<div><b>หน้านี้แสดงผลไม่สำเร็จ</b><p>'+h(err&&err.message||err)+'</p><p class="muted">ข้อมูลของคุณไม่ถูกแก้ไข — ลองกลับไปหน้าแผน หรือโหลดหน้าใหม่</p></div></div>';
+      view.hidden=false; form.hidden=true; view.classList.remove('bleed');
+      view.innerHTML='<div class="banner bad">'+icon('warn')+'<div><b>หน้านี้แสดงผลไม่สำเร็จ</b><p>'+S.esc(err&&err.message||err)+'</p><p class="muted">ข้อมูลของคุณไม่ถูกแก้ไข — ลองกลับไปหน้าแผน หรือโหลดหน้าใหม่</p></div></div>';
     }
   };
-  A.rerender=function(keepScroll){ var y=window.scrollY; A.render(); if(keepScroll!==false) window.scrollTo(0,y); };
+  // independently scrolling panes (data-scroll-key) keep their position across a re-render
+  A.rerender=function(keepScroll){
+    var y=window.scrollY, panes={};
+    document.querySelectorAll('[data-scroll-key]').forEach(function(el){ panes[el.getAttribute('data-scroll-key')]=el.scrollTop; });
+    A.render();
+    if(keepScroll!==false){ window.scrollTo(0,y);
+      document.querySelectorAll('[data-scroll-key]').forEach(function(el){ var k=el.getAttribute('data-scroll-key'); if(panes[k]!=null) el.scrollTop=panes[k]; }); }
+  };
   window.addEventListener('hashchange', function(){ A.render(); window.scrollTo(0,0); });
   document.addEventListener('click', function(ev){
     var el=ev.target.closest('[data-act]'); if(!el) return;
