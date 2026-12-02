@@ -687,20 +687,10 @@ body.is-archived .form-preview{top:calc(var(--topbar-h) + 54px);max-height:calc(
   .card{border:none;padding:0;margin-bottom:10px}
   .banner,.draft-strip{break-inside:avoid}
   .tt-out-wrap{display:block}
-  .tt-week{border:none;border-radius:0;break-after:page;page-break-after:always}
-  .tt-week.is-draft{border:none}
+  .tt-week{border:none;border-radius:0;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
   .tt-week:last-child{break-after:auto;page-break-after:auto}
-  .tt-head{padding:0 0 6px;border-bottom:none}
   .tt-scroll{overflow:visible}
-  .tt-grid{min-width:0;font-size:9.5pt}
-  .tt-grid th,.tt-grid td{border:1px solid #8C99AB}
-  .tt-grid tr>:first-child{border-left:1px solid #8C99AB} .tt-grid tr>:last-child{border-right:1px solid #8C99AB}
-  .tt-grid tbody tr:last-child>*{border-bottom:1px solid #8C99AB}
-  .tt-grid thead th{border-top:1px solid #8C99AB}
-  .tt-grid td{height:23mm}
-  .tt-sub,.tt-by,.tt-dim{font-size:8.5pt}
-  .tt-foot,.tt-foot-none{font-size:9.5pt;border-top:none;padding-left:20px}
-  .tt-title{font-size:15pt}
+  .tt-grid{min-width:0}
   body[data-route="packet"] .page-head h1{font-size:16pt}
   body[data-route="packet"] .card{break-after:page;page-break-after:always}
   .formgrid{display:block}
@@ -709,3 +699,24 @@ body.is-archived .form-preview{top:calc(var(--topbar-h) + 54px);max-height:calc(
   .fpage{display:block;width:210mm;height:297mm;max-width:none;border:none;break-after:page;page-break-after:always}
   .fpage:last-child{break-after:auto;page-break-after:auto}
 }
+/* One week per A4 landscape sheet (277 × 192mm content). body.printing is set on
+   beforeprint (and by the print buttons) so A.fitPrint can measure the week with
+   exactly these rules before the browser paginates it. */
+body.printing .tt-out-wrap{display:block}
+body.printing .tt-week{width:277mm;max-width:none;border:none;border-radius:0;color:#0F172A}
+body.printing .tt-head{padding:0 0 4px;border-bottom:none}
+body.printing .tt-title{font-size:14pt}
+body.printing .tt-subtitle{font-size:10pt}
+body.printing .tt-scroll{overflow:visible}
+body.printing .tt-grid{min-width:0;font-size:9.5pt}
+body.printing .tt-grid th,body.printing .tt-grid td,
+body.printing .tt-grid tr>:first-child,body.printing .tt-grid tr>:last-child,body.printing .tt-grid tbody tr:last-child>*{border:1px solid #8C99AB}
+body.printing .tt-grid thead th{padding:3px 2px}
+body.printing .tt-grid td{height:var(--tt-row-h,18mm);padding:3px 4px}
+body.printing .tt-cell{line-height:1.2}
+body.printing .tt-sub,body.printing .tt-by,body.printing .tt-dim{font-size:8.5pt}
+body.printing .tt-flag{font-size:8pt;margin-bottom:1px}
+body.printing .tt-foot,body.printing .tt-foot-none{font-size:9pt;line-height:1.45;border-top:none;padding:6px 0 0 18px}
+body.printing .tt-notes-2 .tt-foot{columns:2;column-gap:8mm;font-size:8.5pt}
+body.printing .tt-foot li{break-inside:avoid}
+

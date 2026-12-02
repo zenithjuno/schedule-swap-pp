@@ -9,9 +9,11 @@
     var sem=A.sem(), box=document.getElementById('topCtx'), ds=S.daysSince(STORE.data.lastBackupAt), n=A.route.name;
     if(n!=='pick') document.body.classList.remove('det-open');
     // the form prints full-bleed page images; everything else keeps the normal margins
+    // and the weekly timetables (ตารางไปคุย, ตารางสอน) print landscape without the user setting it
+    var PAGE={form:'@media print{@page{size:A4 portrait;margin:0}}', packet:'@media print{@page{size:A4 landscape;margin:9mm 10mm}}', timetable:'@media print{@page{size:A4 landscape;margin:9mm 10mm}}'};
     var ps=document.getElementById('pageStyle');
-    if(n==='form' && !ps){ ps=document.createElement('style'); ps.id='pageStyle'; ps.textContent='@media print{@page{size:A4;margin:0}}'; document.head.appendChild(ps); }
-    else if(n!=='form' && ps) ps.remove();
+    if(PAGE[n]){ if(!ps){ ps=document.createElement('style'); ps.id='pageStyle'; document.head.appendChild(ps); } ps.textContent=PAGE[n]; }
+    else if(ps) ps.remove();
     if(n!=='form' && n!=='timetable') document.title=TITLE;
     var arch=!!(sem && sem.meta && sem.meta.archived);
     document.body.classList.toggle('is-archived', arch);

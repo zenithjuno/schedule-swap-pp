@@ -237,7 +237,7 @@
       body+='</tr>';
     });
     var head='<tr><th class="tt-corner">วัน</th>'; for(var p=1;p<=9;p++) head+='<th>คาบ '+A.pad2(p)+'</th>'; head+='</tr>';
-    return '<section class="tt-week'+(anyDraft?' is-draft':'')+'">'+
+    return '<section class="tt-week'+(anyDraft?' is-draft':'')+(notesLong(notes)?' tt-notes-2':'')+'">'+
       '<header class="tt-head"><div><h3 class="tt-title">'+h(opt.title||('ตารางสอน '+(t?t.name:tid)))+'</h3>'+
         '<p class="tt-subtitle">สัปดาห์ '+h(A.span(weekStart, S.ttAddDays(weekStart,4)))+(opt.note?' · '+h(opt.note):'')+'</p></div>'+
         '<div class="tt-meta">'+(anyDraft?'<span class="tt-stamp">ตารางจำลอง — มีข้อเสนอที่ยังไม่อนุมัติ</span>':'')+
@@ -247,7 +247,42 @@
         (opt.quietEmpty?'':'<p class="tt-foot-none">สัปดาห์นี้ไม่มีคาบที่เปลี่ยนแปลง</p>'))+
     '</section>';
   };
-  A.ttLegend='<div class="tt-legend"><span><i class="lg in"></i>ย้ายเข้า / สอนแทน</span><span><i class="lg out"></i>ย้ายออก / มีคนสอนแทน</span><span><i class="lg draft"></i>กรอบประ = ข้อเสนอที่ยังไม่อนุมัติ</span></div>';
+  // more than ~6 printed lines of footnotes: print them in two columns
+  function notesLong(notes){ var n=0; notes.forEach(function(t){ n+=Math.max(1, Math.ceil(String(t).length/150)); }); return n>6; }
+
+  /* ───────── print fit: one week = one A4 landscape sheet ─────────
+     Changed cells (flag, arrow, partner) are much taller than plain ones, so the
+     page height cannot be guessed. Just before printing, body.printing lays every
+     week out at paper width (277mm, the same rules print uses), measures it, then
+     either stretches the five day rows to fill the sheet or, if the week is still
+     too tall, scales it down (zoom) so nothing spills onto a near-empty page. */
+  var MM=96/25.4, PAGE_W=277, PAGE_H=186, ROW_MIN=14, ROW_MAX=30;
+  function mm(el){ return el.getBoundingClientRect().height/MM; }
+  A.fitPrint=function(){
+    var weeks=[].slice.call(document.querySelectorAll('.tt-week')); if(!weeks.length) return;
+    document.body.classList.add('printing');
+    weeks.forEach(function(w){
+      w.style.zoom=''; w.style.width=''; w.style.setProperty('--tt-row-h', ROW_MIN+'mm');
+      var rows=[].slice.call(w.querySelectorAll('.tt-grid tbody tr')), nat=rows.map(mm), H=mm(w);
+      var room=PAGE_H-(H-nat.reduce(function(s,r){ return s+r; },0));
+      function total(T){ return nat.reduce(function(s,r){ return s+Math.max(r,T); },0); }
+      if(total(ROW_MIN)<=room){                       // fits: let the rows fill the sheet
+        var lo=ROW_MIN, hi=ROW_MAX;
+        for(var i=0;i<16;i++){ var mid=(lo+hi)/2; if(total(mid)<=room) lo=mid; else hi=mid; }
+        w.style.setProperty('--tt-row-h', lo.toFixed(1)+'mm'); return;
+      }
+      var f=1;                                        // too tall: widen + scale down until it fits
+      for(var k=0;k<4;k++){ f=Math.min(1, f*PAGE_H/(mm(w)*f)); w.style.width=(PAGE_W/f).toFixed(1)+'mm'; }
+      w.style.zoom=f.toFixed(3);
+    });
+  };
+  A.unfitPrint=function(){
+    document.body.classList.remove('printing');
+    document.querySelectorAll('.tt-week').forEach(function(w){ w.style.zoom=''; w.style.width=''; w.style.removeProperty('--tt-row-h'); });
+  };
+  window.addEventListener('beforeprint', A.fitPrint);
+  window.addEventListener('afterprint', A.unfitPrint);
+  A.ttLegend='<div class="tt-legend no-print"><span><i class="lg in"></i>ย้ายเข้า / สอนแทน</span><span><i class="lg out"></i>ย้ายออก / มีคนสอนแทน</span><span><i class="lg draft"></i>กรอบประ = ข้อเสนอที่ยังไม่อนุมัติ</span></div>';
   A.weeksOf=function(entries, tid){
     var set=Object.create(null);
     entries.forEach(function(e){ if(tid && e.me_id!==tid && e.y_id!==tid) return;
@@ -430,5 +465,5 @@
     });
   };
   A.acts.go=function(el){ A.go(el.getAttribute('data-go')); };
-  A.acts.print=function(){ window.print(); };
+  A.acts.print=function(){ A.fitPrint(); window.print(); };
 })();
