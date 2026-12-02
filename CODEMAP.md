@@ -24,8 +24,8 @@ Use line ranges below to read only the needed function instead of loading whole 
 ## `js/formdoc.js` (260L)
 - `bd` (L17-L17), `dTag` (L18-L18), `firstName` (L19-L20), `fill` (L21-L21), `model` (L24-L38), `headLine` (L39-L39), `bodyText` (L40-L45), `dutyLines` (L46-L49), `headDate` (L50-L50), `tokens` (L54-L54), `draw` (L55-L127), `enc` (L130-L130), `join` (L131-L131), `pageImage` (L132-L141), `pdf` (L142-L164), `utf8` (L167-L167), `crc32` (L169-L169), `zip` (L170-L183), `x` (L184-L184), `rpr` (L186-L186), `run` (L187-L187), `tab` (L188-L188), `chk` (L189-L189), `para` (L190-L194), `cell` (L195-L197), `tblHead` (L198-L203), `docx` (L204-L260)
 
-## `js/main.js` (45L)
-- `A.renderShell` (L8-L37)
+## `js/main.js` (69L)
+- `A.renderShell` (L8-L39), `A.scale` (L46-L46), `A.scaleIdx` (L47-L47), `A.applyScale` (L48-L52), `setScale` (L53-L57), `A.acts.uiSmaller` (L58-L58), `A.acts.uiBigger` (L59-L59)
 
 ## `js/modes.js` (501L)
 - `isoOK` (L8-L11), `dateOK` (L12-L14), `groupKey` (L15-L17), `groupsOf` (L18-L20), `groupMatches` (L21-L23), `groupOverlaps` (L24-L26), `error` (L27-L29), `lesson` (L30-L35), `proposal` (L36-L48), `ModeEngine` (L50-L419), `ModeEngine.constructor` (L51-L88), `ModeEngine.inSemester` (L90-L92), `ModeEngine.leaveAt` (L94-L96), `ModeEngine.groupBooked` (L98-L100), `ModeEngine.coverAt` (L103-L114), `ModeEngine.sourceAt` (L116-L118), `ModeEngine.findTargetSwaps` (L120-L190), `ModeEngine.planSubstitutes` (L192-L305), `ModeEngine.studentTimetable` (L307-L396), `ModeEngine.teacherPreview` (L398-L418), `activeModes` (L421-L428), `commit` (L431-L496)

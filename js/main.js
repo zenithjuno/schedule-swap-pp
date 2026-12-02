@@ -25,6 +25,8 @@
     var bar=who+
       (sem?'<span class="ctx-sem">ภาคเรียน '+S.esc(sem.meta.label)+(arch?' · <b>อ่านอย่างเดียว</b>':'')+'</span>':'<span class="ctx-sem">ยังไม่มีข้อมูล</span>')+
       (stale?'<a class="ctx-backup" href="#data/out" title="สำรองล่าสุด: '+(ds==null?'ยังไม่เคยสำรอง':ds+' วันที่แล้ว')+' — กดเพื่อสำรองข้อมูล"><i aria-hidden="true"></i><span>'+(ds==null?'ยังไม่สำรอง':'สำรอง '+ds+' วันก่อน')+'</span></a>':'')+
+      '<span class="ctx-size" role="group" aria-label="ขนาดตัวอักษร"><button data-act="uiSmaller" title="ตัวอักษรเล็กลง" aria-label="ตัวอักษรเล็กลง"'+(A.scaleIdx()===0?' disabled':'')+'>ก−</button>'+
+        '<span class="mono">'+Math.round(A.scale()*100)+'%</span><button data-act="uiBigger" title="ตัวอักษรใหญ่ขึ้น" aria-label="ตัวอักษรใหญ่ขึ้น"'+(A.scaleIdx()===SCALES.length-1?' disabled':'')+'>ก+</button></span>'+
       '<a class="ctx-legacy" href="legacy/">เว็บเดิม ↗</a>';
     box.innerHTML=bar;   // every data value above is escaped (h = S.esc)
     // pending count on "รายการ": proposals and waiting approvals that involve the absent teacher (or everyone)
@@ -35,6 +37,28 @@
     ro.hidden=!arch;
     if(!ro.hidden) ro.innerHTML='กำลังดูภาคเรียน '+S.esc(sem.meta.label)+' ที่เก็บไว้ (อ่านอย่างเดียว) — <a href="#data/sem">สลับกลับภาคเรียนปัจจุบัน</a>เพื่อบันทึกหรือแก้ไข';
   };
+
+  /* text scale: the whole screen UI is sized in rem from one root (css: --ui-scale). Layout tiers
+     follow the EFFECTIVE width (window ÷ scale), so bigger text never squeezes the columns.
+     A per-device convenience kept in its own localStorage key, outside the data store. */
+  var SCALES=[1, 1.1, 1.2, 1.3, 1.4], SKEY='swap_ui_scale', scale=1.2;
+  try{ var sv=parseFloat(localStorage.getItem(SKEY)); if(SCALES.indexOf(sv)>=0) scale=sv; }catch(_){ scale=1.2; }
+  A.scale=function(){ return scale; };
+  A.scaleIdx=function(){ return SCALES.indexOf(scale); };
+  A.applyScale=function(){
+    var root=document.documentElement, w=window.innerWidth/scale;
+    root.style.setProperty('--ui-scale', String(scale));
+    root.classList.toggle('w-lt1280', w<1280); root.classList.toggle('w-lt1024', w<1024);
+  };
+  function setScale(i){
+    i=Math.max(0, Math.min(SCALES.length-1, i)); if(SCALES[i]===scale) return;
+    scale=SCALES[i]; try{ localStorage.setItem(SKEY, String(scale)); }catch(_){ scale=SCALES[i]; }
+    A.applyScale(); A.rerender();
+  }
+  A.acts.uiSmaller=function(){ setScale(A.scaleIdx()-1); };
+  A.acts.uiBigger=function(){ setScale(A.scaleIdx()+1); };
+  window.addEventListener('resize', A.applyScale);
+  A.applyScale();
 
   STORE.load();
   if(!STORE.loadError){ A.deriveMissing(); A.bootEmbedded(); }

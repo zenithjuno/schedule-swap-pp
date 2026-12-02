@@ -113,6 +113,12 @@ Exact values live in the frontmatter and in `:root` of `css/app.css`.
 
 **Banned:** the old warm cream / dark green / gold trio (`#f2f0e9`, `#12302b`, `#e9c46a`) must not return.
 
+## Scale (owner's 13" MacBook)
+
+The app is now a personal tool for its owner, read on a 13" Liquid Retina MacBook set to 1470×956 ("More Space"), where 12–14px type is tiring. The whole screen stylesheet is in `rem` from one root: `html{font-size:calc(16px * var(--ui-scale))}`, default **1.2** (body ≈ 17.4px, nothing below ~14px). The top bar has a `ก− 120% ก+` control (steps 1.0–1.4, saved per device in `localStorage['swap_ui_scale']`, outside the data store).
+
+Layout tiers follow the **effective** width (window ÷ scale), set by `A.applyScale` as `html.w-lt1280` / `html.w-lt1024` classes instead of `@media` widths, so larger text never squeezes the columns. Pixel sizes in this document are at scale 1.0. Print always uses a 16px root (`@media print` and `html:has(body.printing)`) and fixed pt/mm sizes, so paper output does not change with the screen scale.
+
 ## Typography
 
 - **Screen:** IBM Plex Sans Thai (400–700), loaded from Google Fonts with `display=swap`; offline it falls back to the system Thai sans (Sukhumvit Set, Leelawadee UI, Thonburi). The font link is written `href` before `rel` so the ready-file exporter (`A.acts.exportReady`) still inlines only `css/app.css`.
