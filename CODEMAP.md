@@ -21,8 +21,8 @@ Use line ranges below to read only the needed function instead of loading whole 
 ## `js/dynamic.js` (219L)
 - `Dyn` (L31-L41), `Dyn.prototype.weekday` (L42-L42), `Dyn.prototype.mark` (L44-L49), `Dyn.prototype.day` (L51-L58), `Dyn.prototype.baseCount` (L59-L59), `Dyn.prototype.week` (L61-L65), `Dyn.prototype.wkTerm` (L66-L69), `Dyn.prototype.eval` (L73-L90), `Dyn.prototype.apply` (L93-L108), `S.deptOf` (L123-L123), `S.deptName` (L124-L124), `S.deptSets` (L126-L130), `S.gradeOf` (L155-L155), `S.recentCovers` (L157-L164), `S.upgradeScoreSettings` (L180-L186), `S.STORE._migrate` (L189-L194), `S.subScore` (L199-L218)
 
-## `js/formdoc.js` (260L)
-- `bd` (L17-L17), `dTag` (L18-L18), `firstName` (L19-L20), `fill` (L21-L21), `model` (L24-L38), `headLine` (L39-L39), `bodyText` (L40-L45), `dutyLines` (L46-L49), `headDate` (L50-L50), `tokens` (L54-L54), `draw` (L55-L127), `enc` (L130-L130), `join` (L131-L131), `pageImage` (L132-L141), `pdf` (L142-L164), `utf8` (L167-L167), `crc32` (L169-L169), `zip` (L170-L183), `x` (L184-L184), `rpr` (L186-L186), `run` (L187-L187), `tab` (L188-L188), `chk` (L189-L189), `para` (L190-L194), `cell` (L195-L197), `tblHead` (L198-L203), `docx` (L204-L260)
+## `js/formdoc.js` (328L)
+- `bd` (L17-L17), `dTag` (L18-L18), `firstName` (L19-L20), `fill` (L21-L21), `model` (L24-L38), `headLine` (L39-L39), `blankOr` (L42-L42), `bodyText` (L43-L48), `dutyLines` (L49-L52), `headDate` (L53-L53), `tokens` (L57-L57), `draw` (L58-L130), `enc` (L133-L133), `join` (L134-L134), `pageImage` (L135-L144), `pdf` (L145-L167), `utf8` (L170-L170), `crc32` (L172-L172), `zip` (L173-L186), `x` (L187-L187), `rpr` (L192-L192), `run` (L193-L193), `tab` (L194-L194), `chk` (L195-L195), `over` (L203-L203), `para` (L205-L209), `cell` (L213-L215), `tblHead` (L216-L221), `textW` (L250-L253), `fitLevel` (L257-L261), `docx` (L262-L328)
 
 ## `js/main.js` (69L)
 - `A.renderShell` (L8-L39), `A.scale` (L46-L46), `A.scaleIdx` (L47-L47), `A.applyScale` (L48-L52), `setScale` (L53-L57), `A.acts.uiSmaller` (L58-L58), `A.acts.uiBigger` (L59-L59)
