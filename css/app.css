@@ -759,15 +759,17 @@ body.printing .tt-foot li{break-inside:avoid}
 .my-lunch{writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;font-size:12.5pt;color:var(--ps);background:#f1f3f6}
 .my-k{display:flex;flex-direction:column;justify-content:space-between;padding:1.6mm 2.4mm 1.4mm;line-height:1.1;background:var(--b);color:var(--t)}
 .my-s{display:flex;justify-content:space-between;align-items:center;gap:1mm;font-size:calc(12.5pt*var(--k));white-space:nowrap}
-.my-n{font-size:calc(39pt*var(--k));font-weight:700;line-height:.95;white-space:nowrap} .my-n small{font-size:14pt;margin-right:.6mm}
+.my-n{text-align:center;font-size:calc(39pt*var(--k));font-weight:700;line-height:.95;white-space:nowrap} .my-n small{font-size:14pt;margin-right:.6mm}
 .my-n.sm{font-size:calc(29pt*var(--k))} .my-n.xs{font-size:calc(16pt*var(--k));line-height:1.1;white-space:normal}
-.my-m{display:flex;justify-content:space-between;gap:1mm;font-size:calc(13.5pt*var(--k));white-space:nowrap}
-.my-m2{font-size:calc(11.5pt*var(--k));line-height:1.2}
+.my-m{display:grid;grid-template-columns:1fr auto 1fr;font-size:calc(13.5pt*var(--k));white-space:nowrap}
+.my-m b{grid-column:3;text-align:right} .my-m span{grid-column:2}   /* the room stays centred beside "2 คาบติด" */
+.my-m2{text-align:center;font-size:calc(11.5pt*var(--k));line-height:1.2}
 .my-tag{font-size:calc(9.5pt*var(--k));font-weight:700;padding:.35mm 1.4mm;border:.3mm solid currentColor;border-radius:.8mm} .my-tag.base{background:var(--t)} .my-tag.base span{color:#fff}
 .my-act{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1mm 1.5mm;line-height:1.25}
 .my-act b{font-size:calc(15pt*var(--k))} .my-act.long b{font-size:calc(12.5pt*var(--k))} .my-act span{font-size:calc(12pt*var(--k));color:var(--ps)}
 .my-hol{z-index:1;background:#f1f3f6} .my-clash{outline:.7mm solid #a62626;outline-offset:-.7mm} .my-clash b{color:#a62626}
-.my-out{display:flex;flex-direction:column;justify-content:space-between;padding:1.6mm 2.4mm 1.4mm;line-height:1.15;outline:.4mm dashed var(--ps);outline-offset:-1mm}
+.my-out{display:flex;flex-direction:column;justify-content:space-between;padding:1.6mm 2.4mm 1.4mm;line-height:1.15;text-align:center;outline:.4mm dashed var(--ps);outline-offset:-1mm}
+.my-out .my-s{justify-content:center}
 .my-gone{font-size:calc(15pt*var(--k));color:var(--ps);text-decoration:line-through}
 .my-in{outline:.9mm solid var(--t);outline-offset:-.9mm} .my-in .my-n{font-size:calc(31pt*var(--k))} .my-in.my-draft{outline-style:dashed}
 .my-foot{display:flex;align-items:center;gap:7mm;margin-top:4.5mm;font-size:12.5pt;white-space:nowrap} .my-foot>div{display:flex;align-items:center;gap:1.6mm} .my-foot i{width:5.5mm;height:5.5mm;border-radius:.8mm} .my-foot .sum{display:block;margin-left:auto}

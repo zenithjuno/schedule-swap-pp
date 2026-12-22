@@ -161,7 +161,7 @@
         if(q.type==='out'){ rect(x+2,y[q.p]+2,W-4,hh-4,'','#6d7f95',true); text(cl, x+W/2, mid-4, 44, '#8fa0b5', 'center', false, W-20); text(q.flag==='ย้ายออก'?'ย้ายออก':'มีคนแทน', x+W/2, mid+42, 36, '#dbe4ee', 'center', false, W-16); return; }
         var k=colorOf(m, q.lesson.group); rect(x,y[q.p],W,hh,k[0]);
         if(q.type==='in') rect(x+3,y[q.p]+3,W-6,hh-6,'','#ffffff',q.draft);
-        text(cl, x+20, mid+2, 66, k[1], 'left', true, W-36); text(q.type==='in'?q.flag:(courseType(q.lesson.subject)||q.lesson.subject), x+20, mid+46, 38, k[1], 'left', false, W-30);
+        text(cl, x+W/2, mid+2, 66, k[1], 'center', true, W-24); text(q.type==='in'?q.flag:(courseType(q.lesson.subject)||q.lesson.subject), x+W/2, mid+46, 38, k[1], 'center', false, W-24);
       });
     });
   }
