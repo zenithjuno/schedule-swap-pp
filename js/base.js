@@ -129,7 +129,14 @@
       .replace(/ประชุม Me/g,me+'ต้องงดประชุม').replace(/ประชุม Y/g,y+'ต้องงดประชุม').trim();
   };
 
-  /* write-gates: the same three checks the stable app runs, in the same order */
+  // who would be away in a period this entry makes them teach → {name, date, per}, or null
+  A.awayInEntry=function(e){
+    if(S.onLeave(e.y_id, e.date_absent, e.per_give)) return {name:e.y_name||e.y_id, date:e.date_absent, per:e.per_give};
+    if(e.date_back && S.onLeave(e.me_id, e.date_back, e.per_back)) return {name:e.me_name||e.me_id, date:e.date_back, per:e.per_back};
+    return null;
+  };
+
+  /* write-gates: the stable app's three checks in the same order, plus the leave check */
   A.commitEntry=function(entry){
     var sem=A.sem(); if(!sem) return {ok:false, error:'ยังไม่มีภาคเรียน'};
     if(A.readOnly()) return {ok:false, error:S.readOnlyText()};
@@ -139,19 +146,24 @@
         return {ok:false, error:'คาบนี้มีผู้สอนแทนอยู่แล้ว — '+(ex.y_name||ex.y_id)+' (สถานะ: '+ex.status+') หากต้องการเปลี่ยน ให้ยกเลิกรายการเดิมก่อน'}; }
     var cf=S.ledgerConflicts(log, entry);
     if(cf.length) return {ok:false, error:'ชนกับรายการที่มีอยู่ — '+S.ledgerConflictText(cf[0])};
+    var aw=A.awayInEntry(entry);
+    if(aw) return {ok:false, error:aw.name+' ลาอยู่ ('+A.dMid(aw.date)+' คาบ '+aw.per+') จึงมาสอนคาบนั้นไม่ได้'};
     log.push(entry);
     var r=STORE.save();
     if(!r.ok){ log.pop(); return {ok:false, error:r.error}; }
     return {ok:true, id:entry.id};
   };
-  A.setStatus=function(id, st){
+  // undo=true puts back a status changed a moment ago: it is not a new approval, and undoing one takes it off the count
+  A.setStatus=function(id, st, undo){
     if(A.readOnly()) return {ok:false, error:S.readOnlyText()};
     var f=S.findLogEntry(id); if(!f) return {ok:false, error:'ไม่พบรายการ'};
     var blk=S.statusChangeBlocked(f, st); if(blk) return {ok:false, error:blk};
     var old=f.e.status; if(old===st) return {ok:true};
-    f.e.status=st; S.bumpApprovalIfNeeded(old, st);
-    var r=STORE.save(); if(!r.ok){ f.e.status=old; return r; }
-    return {ok:true};
+    var n=STORE.data.approvedSinceBackup||0;
+    f.e.status=st;
+    if(!undo) S.bumpApprovalIfNeeded(old, st); else if(old==='อนุมัติแล้ว') STORE.data.approvedSinceBackup=Math.max(0, n-1);
+    var r=STORE.save(); if(!r.ok){ f.e.status=old; STORE.data.approvedSinceBackup=n; return r; }
+    return {ok:true, was:old};
   };
   A.deleteEntry=function(id){
     if(A.readOnly()) return {ok:false, error:S.readOnlyText()};
@@ -319,10 +331,13 @@
   var toastT;
   A.toast=function(msg, o){
     o=o||{}; var t=document.getElementById('toast');
-    t.innerHTML='<span>'+h(msg)+'</span>'+(o.go?'<a class="toast-go" href="'+h(o.go)+'">'+h(o.label||'ดู')+'</a>':'');
+    t.innerHTML='<span>'+h(msg)+'</span>'+(o.undo?'<button class="toast-go" id="toastUndo">เลิกทำ</button>':'')+(o.go?'<a class="toast-go" href="'+h(o.go)+'">'+h(o.label||'ดู')+'</a>':'');
+    if(o.undo) document.getElementById('toastUndo').onclick=function(){ A.hideToast(); o.undo(); };
     t.className='toast show'+(o.bad?' bad':''); clearTimeout(toastT);
-    toastT=setTimeout(function(){ t.className='toast'; }, o.bad?7000:4200);
+    toastT=setTimeout(A.hideToast, o.undo?10000:(o.bad?7000:4200));
   };
+  // emptied as well as hidden, so an expired undo button cannot be reached with Tab
+  A.hideToast=function(){ var t=document.getElementById('toast'); clearTimeout(toastT); t.className='toast'; t.innerHTML=''; };
 
   // A committed teacher only ever changes by picking from the list (audit F06).
   A.pickTeacher=function(cur, onPick, opt){
@@ -391,6 +406,12 @@
         '</ul>'+(opt.link!==false?'<a href="#list">เปิดรายการแลกคาบเพื่อยกเลิกรายการที่ซ้อน</a>':'')+'</div></div>';
     }
     if(opt.collisionsOnly) return out;
+    // a leave round added after a swap was saved can land on a period somebody promised to teach
+    var away=A.live().map(function(e){ var w=A.awayInEntry(e); return w && String(w.date).slice(0,10)>=today ? {e:e, w:w} : null; }).filter(Boolean);
+    if(away.length){
+      out+='<div class="banner bad">'+icon('warn')+'<div><b>มี '+away.length+' รายการที่ให้ครูมาสอนในวันที่ลาอยู่ — ต้องเปลี่ยนวันหรือเปลี่ยนคน</b><ul>'+
+        away.map(function(x){ return '<li>'+h(x.w.name)+' · '+h(A.dMid(x.w.date))+' คาบ '+h(x.w.per)+' · <a href="#packet/'+encodeURIComponent(x.e.me_id)+'/'+encodeURIComponent(A.partnerKey(x.e))+'">เปิดรายการ</a></li>'; }).join('')+'</ul></div></div>';
+    }
     var unc=opt.futureOnly?a.uncovered.filter(function(u){ return u.date>=today; }):a.uncovered;
     if(opt.skip) unc=unc.filter(function(u){ return !opt.skip(u); });
     if(unc.length){
@@ -450,10 +471,40 @@
     var d=document.getElementById('dlg'); if(d && ev.target===d) d.close();
   });
 
+  /* ───────── the same store open in another tab ─────────
+     Another tab's save arrives as a storage event: take its data at once. If this tab saves before that event
+     lands, STORE.save refuses (core.js, P5) and calls onStale; reload AFTER the caller has rolled back. */
+  A.syncStore=function(){
+    STORE.loadError=null; STORE.load();
+    if(!STORE.loadError) A.deriveMissing();
+    A.invalidate(); A.hideToast();   // an undo offered on the old data no longer applies
+    A.rerender();
+  };
+  window.addEventListener('storage', function(ev){
+    if(ev.key!==null && ev.key!==S.STORE_KEY) return;
+    if(STORE._raw===localStorage.getItem(S.STORE_KEY)) return;
+    A.syncStore(); A.toast('อัปเดตตามการแก้ไขจากอีกแท็บแล้ว');
+  });
+  STORE.onStale=function(){ setTimeout(function(){
+    A.syncStore(); A.toast('ข้อมูลเพิ่งถูกแก้จากอีกแท็บ — การแก้ล่าสุดในแท็บนี้ยังไม่ถูกบันทึก กรุณาทำอีกครั้ง',{bad:true});
+  },0); };
+
   /* shared status handlers (used by plan, list and packet views) */
+  // list = [{id, from, to}] just changed; an entry that has moved on since is left alone
+  A.toastStatus=function(msg, list){
+    A.toast(msg, {undo:function(){
+      var bad='';
+      list.forEach(function(x){
+        var f=S.findLogEntry(x.id), r=(f && f.e.status===x.to)?A.setStatus(x.id, x.from, true):{ok:false, error:'รายการนี้ถูกแก้ต่อไปแล้ว'};
+        if(!r.ok) bad=bad||r.error; });
+      A.rerender();
+      if(bad) A.tell('เลิกทำไม่ได้', '<p>'+h(bad).replace(/\n/g,'<br>')+'</p>'); else A.toast('ย้อนกลับแล้ว');
+    }});
+  };
   A.chgs.setStatus=function(el){
-    var r=A.setStatus(el.getAttribute('data-id'), el.value);
+    var id=el.getAttribute('data-id'), to=el.value, r=A.setStatus(id, to), f=S.findLogEntry(id);
     if(!r.ok) A.tell('เปลี่ยนสถานะไม่ได้', '<p>'+h(r.error).replace(/\n/g,'<br>')+'</p>');
+    else if(r.was && f) A.toastStatus(A.dMid(f.e.date_absent)+' คาบ '+f.e.per_give+' · '+A.partnerLabel(f.e)+' — '+(to==='ยกเลิก'?'ยกเลิกแล้ว':'เปลี่ยนเป็น “'+to+'” แล้ว'), [{id:id, from:r.was, to:to}]);
     A.rerender();
   };
   A.acts.delEntry=function(el){

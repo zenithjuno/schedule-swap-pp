@@ -149,10 +149,10 @@
   };
   A.acts.pvBulk=function(el){
     var from=el.getAttribute('data-from'), to=el.getAttribute('data-to'), r=A.route.args;
-    var list=packetEntries(r[0]||'', r[1]||'').filter(function(e){ return e.status===from; }), fail=[];
-    list.forEach(function(e){ var x=A.setStatus(e.id, to); if(!x.ok) fail.push(x.error); });
+    var list=packetEntries(r[0]||'', r[1]||'').filter(function(e){ return e.status===from; }), fail=[], done=[];
+    list.forEach(function(e){ var x=A.setStatus(e.id, to); if(!x.ok) fail.push(x.error); else done.push({id:e.id, from:from, to:to}); });
     if(fail.length) A.tell('บางรายการเปลี่ยนสถานะไม่ได้', '<p>'+h(fail[0]).replace(/\n/g,'<br>')+'</p>');
-    else A.toast('เปลี่ยน '+list.length+' รายการเป็น “'+to+'” แล้ว');
+    else A.toastStatus('เปลี่ยน '+list.length+' รายการเป็น “'+to+'” แล้ว', done);
     A.rerender();
   };
   A.acts.draftSave=function(){

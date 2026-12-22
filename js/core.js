@@ -1005,7 +1005,7 @@
 
     load:function(){
       try{
-        var raw = localStorage.getItem(STORE_KEY);
+        var raw = localStorage.getItem(STORE_KEY); this._raw = raw;
         if(raw){ this.data = CODEC.decode(raw); this._migrate(); }
         else { this.data = emptyStore(); }
       }catch(e){ this.loadError=(e&&e.message)||String(e); this.data = emptyStore(); }
@@ -1038,7 +1038,12 @@
     },
     save:function(){
       if(this.loadError) return {ok:false, error:'อ่านข้อมูลเดิมในเครื่องไม่สำเร็จ จึงไม่บันทึกทับ — '+this.loadError};
-      try{ localStorage.setItem(STORE_KEY, CODEC.encode(this.data)); return {ok:true}; }
+      try{
+        if(this._raw!==undefined && localStorage.getItem(STORE_KEY)!==this._raw){
+          if(this.onStale) this.onStale();
+          return {ok:false, stale:true, error:'ข้อมูลเพิ่งถูกแก้จากอีกแท็บ จึงยังไม่บันทึก — โหลดข้อมูลล่าสุดให้แล้ว กรุณาทำรายการนี้อีกครั้ง'};
+        }
+        var enc=CODEC.encode(this.data); localStorage.setItem(STORE_KEY, enc); this._raw=enc; return {ok:true}; }
       catch(e){ return {ok:false, error:(e && e.name==='QuotaExceededError')
           ? 'พื้นที่จัดเก็บในเครื่องเต็ม — โปรดสำรองข้อมูลก่อน แล้วใช้ \"ล้างทั้งหมด\" ในตั้งค่าขั้นสูงเพื่อเริ่มใหม่' : (e&&e.message)||String(e)}; }
     },

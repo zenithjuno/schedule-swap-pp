@@ -129,6 +129,14 @@
     return out;
   };
 
+  /* Is a teacher away in one real period? A leave day lists only the periods that were to be TAUGHT, so a
+     free period on a full-day leave is not in that list: the mode has to be read too. */
+  S.leaveCovers=function(day, per){
+    var p=+per, m=day.mode;
+    return m==='ทั้งวัน' || (m==='ครึ่งเช้า' && p<=4) || (m==='ครึ่งบ่าย' && p>=5) || (day.periods||[]).map(String).indexOf(String(per))>=0;
+  };
+  S.onLeave=function(tid, dateISO, per){ var f=tid?S.leaveRoundFor(tid, dateISO):null; return !!f && S.leaveCovers(f.day, per); };
+
   /* Substitute (no give-back) weights. Its own formula, not the swap one (v3, 2026-11-25, agreed with the
      school): a sudden sick day needs someone who can look after this class and has a light day, so the
      subject group and the class weigh most, the day's load is counted per period, and the weekly load is

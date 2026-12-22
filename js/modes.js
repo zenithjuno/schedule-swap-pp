@@ -78,9 +78,7 @@
           const blocked = this.leaves.get(key) || new Set();
           this.leaveDays.set(key, day);
           for (const period of periods) {
-            if (day.mode === 'ทั้งวัน' || (day.mode === 'ครึ่งเช้า' && +period <= 4)
-                || (day.mode === 'ครึ่งบ่าย' && +period >= 5)
-                || (day.periods || []).some(p => String(p) === period)) blocked.add(period);
+            if (S.leaveCovers(day, period)) blocked.add(period);
           }
           this.leaves.set(key, blocked);
         }

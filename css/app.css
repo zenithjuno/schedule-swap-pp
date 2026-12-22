@@ -250,6 +250,8 @@ select.st-sel.st-cancel{color:var(--ink-3);border-color:var(--rule-strong);backg
 .toast.show{opacity:1;transform:translateY(0);pointer-events:auto}
 .toast.bad{background:#7f1d1d}
 .toast-go{color:#BFD3F2;font-weight:600;white-space:nowrap}
+button.toast-go{padding:0;border:none;background:none;text-decoration:underline;text-underline-offset:0.1875rem;cursor:pointer}
+.toast :focus-visible{outline-color:#fff}
 .toast-go:hover{color:#fff}
 
 /* ───── #plan: two-pane structural grid ───── */
@@ -341,7 +343,7 @@ select.st-sel.st-cancel{color:var(--ink-3);border-color:var(--rule-strong);backg
 .who-card h3{font-size:0.875rem;margin-bottom:2px}.who-card p{font-size:0.8438rem;color:var(--ink-2)}
 
 /* ───── #pick: master-detail inspector ───── */
-.pick-page{display:flex;flex-direction:column;height:calc(100vh - var(--topbar-h));min-height:38.75rem}
+.pick-page{display:flex;flex-direction:column;height:calc(100vh - var(--topbar-h));min-height:30rem}
 body.is-archived .pick-page{height:calc(100vh - var(--topbar-h) - 2.375rem)}
 .pick-bar{flex:none;display:flex;flex-direction:column;gap:0.75rem;padding:0.875rem 1.5rem;background:var(--surface);border-bottom:1px solid var(--rule)}
 .pick-bar-top{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
@@ -659,7 +661,7 @@ html.w-lt1280 .topbar{gap:0.75rem;padding:0 0.875rem}
 html.w-lt1280 .brand-school{display:none}
 html.w-lt1280 .topnav a{padding:0 0.625rem}
 html.w-lt1280 .ctx-legacy{display:none}
-html.w-lt1280 .view{padding:1.25rem 1.375rem 3.5rem}
+html.w-lt1280 .view:not(.bleed){padding:1.25rem 1.375rem 3.5rem}
 html.w-lt1280 .plan-shell{grid-template-columns:14.5rem minmax(0,1fr)}
 html.w-lt1280 .plan-canvas{padding:1.25rem 1.375rem 3.5rem}
 html.w-lt1280 .pick-workspace{grid-template-columns:minmax(0,1fr) 23.75rem}
@@ -725,3 +727,17 @@ body.printing .tt-foot,body.printing .tt-foot-none{font-size:9pt;line-height:1.4
 body.printing .tt-notes-2 .tt-foot{columns:2;column-gap:8mm;font-size:8.5pt}
 body.printing .tt-foot li{break-inside:avoid}
 
+.app-credit{
+  text-align:center;
+  padding:16px 20px 24px;
+  font-size:12.5px;
+  color:#64748B;
+  border-top:1px solid rgba(15,23,42,.06);
+  margin-top:24px;
+}
+/* full-height pages: the credit line must not add a second scrollbar. หาคนแทน has no room for it;
+   on จัดคาบที่ลา it sits inside the canvas's own bottom padding, beside the rail. */
+body[data-route="pick"] .main:has(>.view.bleed)+.app-credit{display:none}
+body[data-route="plan"] .main:has(>.view.bleed)+.app-credit{margin:-3.5rem 0 0 16.5rem;padding:0.75rem 1.25rem;border-top:none}
+html.w-lt1280 body[data-route="plan"] .main:has(>.view.bleed)+.app-credit{margin-left:14.5rem}
+html.w-lt1024 body[data-route="plan"] .main:has(>.view.bleed)+.app-credit{margin-left:0}

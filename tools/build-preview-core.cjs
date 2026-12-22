@@ -56,6 +56,12 @@ patch("if(raw){ this.data = JSON.parse(raw); this._migrate(); }","if(raw){ this.
 patch("}catch(e){ this.data = emptyStore(); }\n      return this.data;","}catch(e){ this.loadError=(e&&e.message)||String(e); this.data = emptyStore(); }\n      return this.data;",'load error kept');
 patch("try{ localStorage.setItem(STORE_KEY, JSON.stringify(this.data, leanReplacer)); return {ok:true}; }",
       "if(this.loadError) return {ok:false, error:'อ่านข้อมูลเดิมในเครื่องไม่สำเร็จ จึงไม่บันทึกทับ — '+this.loadError};\n      try{ localStorage.setItem(STORE_KEY, CODEC.encode(this.data)); return {ok:true}; }",'save encode');
+// P5 — two tabs share one store. Each tab remembers the exact text it last read or wrote; if the stored text
+// is something else, another tab saved in between, so refuse instead of overwriting it. The UI (js/base.js)
+// reloads the store when told. Callers may roll their own change back first: _raw stays stale until load().
+patch("var raw = localStorage.getItem(STORE_KEY);","var raw = localStorage.getItem(STORE_KEY); this._raw = raw;",'remember the text read');
+patch("try{ localStorage.setItem(STORE_KEY, CODEC.encode(this.data)); return {ok:true}; }",
+      "try{\n        if(this._raw!==undefined && localStorage.getItem(STORE_KEY)!==this._raw){\n          if(this.onStale) this.onStale();\n          return {ok:false, stale:true, error:'ข้อมูลเพิ่งถูกแก้จากอีกแท็บ จึงยังไม่บันทึก — โหลดข้อมูลล่าสุดให้แล้ว กรุณาทำรายการนี้อีกครั้ง'};\n        }\n        var enc=CODEC.encode(this.data); localStorage.setItem(STORE_KEY, enc); this._raw=enc; return {ok:true}; }",'no overwrite across tabs');
 patch("try{ return JSON.stringify(STORE.data, leanReplacer).length/1048576; }","try{ return CODEC.encode(STORE.data).length/1048576; }",'storage size');
 // P2 — the oracle fixture is a lazily loaded file, not an inline island
 patch(/function loadEmbeddedFixture\(\)\{[\s\S]*?\n  \}/.exec(body)[0],"function loadEmbeddedFixture(){ return window.__SWAP_FIXTURE__ || null; }",'fixture loader');

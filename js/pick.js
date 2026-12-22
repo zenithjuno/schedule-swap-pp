@@ -9,9 +9,12 @@
   var cur=null;   // last computed context, read by the handlers
 
   function ckey(c){ return c.Yid+'|'+(c.day2||'')+'|'+(c.per2||''); }
-  function clashOK(me, date, per2){ var lp=S.leavePeriodsFor(me, date); return lp!==null && lp.indexOf(String(per2))<0; }
+  // the absent teacher cannot teach a make-up while away: any leave day counts, not only the day being arranged.
+  // Without a leave round for the day being arranged, that whole day counts as away.
+  function awayAt(i, c, ctx){ return S.onLeave(ctx.me, i.giveback, c.per2) || (i.clash && !S.leaveRoundFor(ctx.me, i.giveback)); }
   function allowed(c, ctx){
-    return c.available_offsets.filter(function(off){ var i=c.offset_info[off]; return !i.blocked && inSem(i.giveback) && !(i.clash && !clashOK(ctx.me, ctx.date, c.per2)); });
+    if(S.onLeave(c.Yid, ctx.date, ctx.per)) return [];   // the covering teacher is away too
+    return c.available_offsets.filter(function(off){ var i=c.offset_info[off]; return !i.blocked && inSem(i.giveback) && !awayAt(i, c, ctx); });
   }
   // a give-back outside the semester's own dates is not a real option
   function inSem(iso){ var m=(A.sem()||{}).meta||{}; return !(m.startDate && iso<m.startDate) && !(m.endDate && iso>m.endDate); }
@@ -35,14 +38,14 @@
     }
     c._off=off; c._gb=c.offset_info[off].giveback; c._worse=worse(off);
     ctx.dyn.apply(c, ctx.p, ev[off]);
-    c.warn_absence_clash=c.offset_info[off].clash?1:0;
+    c.warn_absence_clash=S.leaveRoundFor(ctx.me, c._gb)?1:0;   // allowed, but on a part-day leave
     c.warn_retro=(ui.dateProposed && c._gb<ui.dateProposed)?1:0;
     c.warn_self_collision=0;                 // an allowed offset is never held by the absent teacher
   }
 
   function tags(c, ctx){
     var CONS=+STORE.data.settings.CONSECUTIVE_THRESHOLD, t=[], me=ctx.meShort, y=A.short(c.Yname);
-    if(c.warn_absence_clash) t.push({t:'คืนในวันลา', lv:'warn'});
+    if(c.warn_absence_clash) t.push({t:'คืนในวันที่ลาบางช่วง', lv:'warn'});
     var mr=Math.max(c.runMeD1,c.runMeD2), yr=Math.max(c.runYD1,c.runYD2);
     if(mr>=CONS) t.push({t:me+' ติด '+mr+' คาบ', lv:'warn'});
     if(yr>=CONS) t.push({t:y+' ติด '+yr+' คาบ', lv:'warn'});
@@ -62,7 +65,7 @@
     if(x.me2>0) o.push(me+'มีคาบที่แลกมาลง'+d2+' อยู่แล้ว '+x.me2+' คาบ (นับรวมข้อเสนอและรออนุมัติ)');
     if(x.y1>0) o.push(y+'มีคาบที่แลกมาลง'+d1+' อยู่แล้ว '+x.y1+' คาบ');
     if(x.y2>0) o.push(y+'มีคาบที่แลกมาลง'+d2+' อยู่แล้ว '+x.y2+' คาบ');
-    if(c.warn_absence_clash) o.push('วันสอนคืนเป็นวันเดียวกับวันลา ('+d1+') — ทำได้เพราะ'+me+'ไม่ได้ลาคาบ '+c.per2+' แต่ควรตรวจอีกครั้ง');
+    if(c.warn_absence_clash) o.push(me+'ลาบางช่วงในวันสอนคืน ('+d2+') — ทำได้เพราะไม่ได้ลาคาบ '+c.per2+' แต่ควรตรวจว่ากลับมาสอนทัน');
     if(c.runMeD1>=CONS) o.push(me+'จะสอนติดกัน '+c.runMeD1+' คาบ ใน'+d1);
     if(c.runMeD2>=CONS) o.push(me+'จะสอนติดกัน '+c.runMeD2+' คาบ ใน'+d2+' (วันสอนคืน)');
     if(c.runYD1>=CONS) o.push(y+'จะสอนติดกัน '+c.runYD1+' คาบ ใน'+d1+' (วันที่มาสอนแทน)');
@@ -120,7 +123,7 @@
     A.teachers().forEach(function(t){
       if(t.id===ctx.me) return;
       var f=eng.free(t.id, ctx.day, p); if(!f.ok) return;
-      if(L.busyAt(t.id, ctx.date, String(p), self).length) return;
+      if(L.busyAt(t.id, ctx.date, String(p), self).length || S.onLeave(t.id, ctx.date, p)) return;
       var i=info[t.id]||{wk:0,dc:0}, hy={}; hy[t.id+'|'+ctx.date+'|'+p]=1;
       var bef=ctx.dyn.day(t.id, ctx.date, lunchP, null, true), aft=ctx.dyn.day(t.id, ctx.date, lunchP, hy, true);   // counts swaps already on the books
       var wk=ctx.dyn.week(t.id, ctx.date, true); wk.extra=wk.count-i.wk;
@@ -190,7 +193,7 @@
     var out='';
     for(var off=-S.WEEK_SPAN; off<=S.WEEK_SPAN; off++){
       var i=c.offset_info[off]; if(!i || !inSem(i.giveback)) continue;
-      var ok=c._allowed.indexOf(off)>=0, why=i.blocked?(i.hold==='soft'?'มีข้อเสนออื่นจองไว้':'ติดคิวที่อนุมัติแล้ว'):(i.clash?'ตรงกับวันลา':'');
+      var ok=c._allowed.indexOf(off)>=0, why=i.blocked?(i.hold==='soft'?'มีข้อเสนออื่นจองไว้':'ติดคิวที่อนุมัติแล้ว'):(awayAt(i, c, ctx)?'ตรงกับวันลา':'');
       var tight=ok && c._ev && c._ev[off].score<c._base[off].score, drop=tight?(c._base[off].score-c._ev[off].score):0;
       if(tight) why='วันนั้นมีคาบแลกมาลงแล้ว คะแนนลดลง '+drop;
       var sc=ok && c._ev ? '<span class="wk-sc">คะแนน '+c._ev[off].score+'</span>' : '';
@@ -354,7 +357,7 @@
       }
       var spec='<span class="slot-spec"><span class="mono">'+h(A.dMid(date))+' · คาบ '+h(A.pad2(per))+'</span><span><strong>'+h(src.subject||'—')+'</strong> '+h(A.cls(src.group))+'</span><span>ห้อง '+h(src.room||'—')+'</span></span>';
       var count='<span class="pick-count">'+(pk.mode==='swap'
-        ? 'พบ <b class="mono">'+n+'</b> ตัวเลือก · ทุกคนสอน '+h(A.cls(res.G))+' และว่างตรงกันทั้งสองคาบ'+(hidden?' · ซ่อน '+hidden+' ที่ไม่มีวันคืนที่ใช้ได้':'')
+        ? 'พบ <b class="mono">'+n+'</b> ตัวเลือก · ทุกคนสอน '+h(A.cls(res.G))+' และว่างตรงกันทั้งสองคาบ'+(hidden?' · ซ่อน '+hidden+' ที่ติดวันลาหรือไม่มีวันคืนที่ใช้ได้':'')
         : 'พบ <b class="mono">'+n+'</b> คนที่ว่างคาบนี้ · ไม่ต้องมีคาบแลกคืน')+'</span>';
       var opts=pk.mode==='swap'?'<details class="opts"><summary>'+icon('edit')+'ตัวเลือกขั้นสูง</summary><div class="opts-pop">'+
         '<label class="fld"><span>ให้เสนอวันสอนคืนไปทาง</span><select class="sel" data-chg="pkPref">'+['อนาคต','อดีต','ใกล้ที่สุด'].map(function(p){ return '<option'+(p===ui.pref?' selected':'')+'>'+p+'</option>'; }).join('')+'</select></label>'+

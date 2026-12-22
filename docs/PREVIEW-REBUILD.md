@@ -30,6 +30,7 @@ Page weight on first load: about 0.3 MB (was 2.6 MB in one file).
 2. Oracle fixture is a lazily loaded file instead of an inline island.
 3. `docs/PLAN-fix-same-weekday-giveback.md`: with real dates, a give-back on the same weekday is a different calendar date — no combining. The dateless oracle path is unchanged (self-test stays 21/21). **This changes scores/ranks versus the root site for same-weekday pairs.**
 4. Template example row uses a fictional name.
+5. Two tabs (2026-12-23): `STORE._raw` holds the exact text last read or written; `save()` refuses (`stale:true`) when the stored text is something else, so one tab never overwrites another's work. `js/base.js` listens for `storage` events and reloads (`A.syncStore`); a refused save reloads after the caller has rolled back.
 
 ## Behaviour added in the UI layer (no stored-schema change)
 - ตารางไปคุย: both teachers' full-week tables before approval, as a labelled simulation; never changes status or reserves a slot by viewing (audit F01).
@@ -37,7 +38,8 @@ Page weight on first load: about 0.3 MB (was 2.6 MB in one file).
 - Change sentences keep each teacher's own subject and room (F05).
 - The absent teacher only changes by picking from the list (F06).
 - “สอนแทน ไม่ต้องคืน” search: any teacher free in that slot, same `free()` rule and ledger (F07).
-- A give-back on the absence date is selectable only when a leave round says that period is not on leave; give-back dates outside the semester are not offered (F04).
+- Give-back dates outside the semester are not offered (F04). Leave rule (2026-12-23): nobody is asked to teach while away. `S.onLeave(teacher, date, period)` in js/dynamic.js is the one definition (full day = all 9 periods, half days = 1–4 / 5–9, บางคาบ = the listed periods; `day.periods` alone is not enough because it lists only taught periods). It covers every leave day of the absent teacher and the covering teacher, in the lists, in `A.commitEntry`, and as a warning when a leave round is added over a swap already saved. A give-back on a part-day leave is allowed with a caveat.
+- Every status change (single or bulk) offers “เลิกทำ” in the toast for 10 seconds; it goes through the same conflict check and corrects the approved-since-backup count.
 
 ## ใบขอแลกคาบ → PDF / DOCX (added 2026-11-16)
 `js/formdoc.js` lays the พพ.1-1 form out from measurements of a real signed copy: one A4 page per leave day, crest, dotted leaders, all on one page. The same model feeds both writers, with no external library.
@@ -73,6 +75,8 @@ The school data file holds timetable + phones + settings only (no swap records),
 node tools/build-preview-core.cjs
 node tests/preview-core.cjs [private/swap_backup_….json]
 node tests/preview-dynamic.cjs
+node tests/modes.cjs
+node tests/leave-store.cjs
 node private/test_ledger_suite.js legacy/index.html
 node tools/serve-preview.cjs      # http://127.0.0.1:8765/  (old app: /legacy/)
 ```
