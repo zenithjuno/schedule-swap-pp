@@ -106,7 +106,7 @@
       } else if(at.cancelled){ stat=A.stLabel('cancel','ยกเลิกแล้ว '+at.cancelled+' รายการ'); info='<span class="muted">ยังไม่มีคนสอนแทน</span>'; }
       else stat = hasRound ? A.stLabel('todo','ยังไม่มีคนแทน') : A.stLabel('none','ยังไม่ได้จัด');
       var acts;
-      if(e) acts='<a class="btn btn-sm" href="#packet/'+encodeURIComponent(e.me_id)+'/'+encodeURIComponent(A.partnerKey(e))+'">'+icon('eye')+'ตารางไปคุย</a>'+
+      if(e) acts='<a class="btn btn-sm" href="#packet/'+encodeURIComponent(e.me_id)+'/'+encodeURIComponent(A.partnerKey(e))+'">'+icon('eye')+'ตารางไปคุย</a>'+A.editBtn(e)+
                  (e.status==='เสนอ'&&!ro?'<button class="btn btn-sm btn-ghost" data-act="delEntry" data-id="'+h(e.id)+'" title="ลบข้อเสนอ" aria-label="ลบข้อเสนอ">'+icon('trash')+'</button>':'');
       else if(!okSrc) acts='<span class="muted sm">'+h(v.message||'คาบนี้แลกไม่ได้')+'</span>';
       else acts='<a class="btn btn-sm btn-primary" href="#pick/'+dateISO+'/'+p+'">'+icon('search')+'หาคนแทน</a>'+
@@ -259,16 +259,18 @@
     if(A.readOnly()){ A.toast(S.readOnlyText(),{bad:true}); return; }
     var eng=A.eng(), day=S.weekdayThai(dateISO), v=eng.validateSource(ui.meId, day, String(per));
     if(v.valid!=='VALID'){ A.toast(v.message||'คาบนี้แลกไม่ได้',{bad:true}); return; }
-    var src=v.source;
-    var d=A.dialog('<h2 class="dlg-h">ให้คนนอกสอนแทน</h2>'+
+    var src=v.source, old=A.entryAt(ui.meId, dateISO, per).entry;   // old = editing what is saved for this period
+    if(old && !A.canEdit(old)){ A.toast('รายการนี้ผ่านไปแล้ว แก้ไขไม่ได้',{bad:true}); return; }
+    var ext=old && S.isExternalSub(old) ? old : {};
+    var d=A.dialog('<h2 class="dlg-h">'+(ext.y_name?'แก้ชื่อหรือหมายเหตุคนนอก':(old?'เปลี่ยนเป็นคนนอกสอนแทน':'ให้คนนอกสอนแทน'))+'</h2>'+
       '<p class="slotline">'+h(A.dLong(dateISO))+' · คาบ '+h(per)+' · '+h(src.subject||'')+' '+h(A.cls(src.group))+(src.room?' · ห้อง '+h(src.room):'')+'</p>'+
-      '<label class="fld"><span>ชื่อผู้สอนแทน</span><input class="inp" id="extName" list="extNames" autocomplete="off" placeholder="เช่น นายสมชาย ใจดี" autofocus></label>'+
+      '<label class="fld"><span>ชื่อผู้สอนแทน</span><input class="inp" id="extName" list="extNames" autocomplete="off" placeholder="เช่น นายสมชาย ใจดี" value="'+h(ext.y_name||'')+'" autofocus></label>'+
       '<datalist id="extNames">'+extNames().map(function(n){ return '<option value="'+h(n)+'">'; }).join('')+'</datalist>'+
       '<p class="hint" id="extHint" hidden></p>'+
-      '<label class="fld"><span>หมายเหตุ (ไม่บังคับ)</span><input class="inp" id="extNote" autocomplete="off" placeholder="เช่น นักศึกษาฝึกสอน"></label>'+
+      '<label class="fld"><span>หมายเหตุ (ไม่บังคับ)</span><input class="inp" id="extNote" autocomplete="off" placeholder="เช่น นักศึกษาฝึกสอน" value="'+h(ext.y_note||'')+'"></label>'+
       '<p class="hint">ผู้สอนแทนนอกระบบไม่มีตารางสอนในโปรแกรม จึงตรวจเวลาซ้อนให้ไม่ได้</p>'+
       '<p class="err" id="extMsg" hidden></p>'+
-      '<div class="dlg-acts"><button class="btn" data-act="dlgClose">ยกเลิก</button><button class="btn btn-primary" id="extSave">บันทึกเป็นข้อเสนอ</button></div>');
+      '<div class="dlg-acts"><button class="btn" data-act="dlgClose">ยกเลิก</button><button class="btn btn-primary" id="extSave">'+(old?'บันทึกการแก้ไข':'บันทึกเป็นข้อเสนอ')+'</button></div>');
     var nameEl=d.querySelector('#extName'), hint=d.querySelector('#extHint'), msg=d.querySelector('#extMsg');
     nameEl.oninput=function(){
       var t=rosterMatch(nameEl.value); hint.hidden=!t;
@@ -277,16 +279,18 @@
     d.querySelector('#extSave').onclick=function(){
       var nm=S._s(nameEl.value);
       if(!nm){ msg.hidden=false; msg.textContent='กรุณากรอกชื่อผู้สอนแทน'; nameEl.focus(); return; }
-      var r=A.commitEntry({
+      var note=S._s(d.querySelector('#extNote').value);
+      if(ext.y_name===nm && (ext.y_note||'')===note){ A.closeDialog(); return; }   // nothing changed: keep its status
+      var r=A.saveProposal({
         id:'log_'+Date.now()+'_x', created_at:new Date().toISOString(), date_proposed:ui.dateProposed||'', status:'เสนอ',
         me_id:ui.meId, me_name:A.tName(ui.meId), day_give:day, per_give:String(per),
         subject_give:src.subject||'', group_give:src.group||'', room_give:src.room||'', date_absent:dateISO,
-        kind:'สอนแทน', y_id:'', y_name:nm, y_note:S._s(d.querySelector('#extNote').value), y_phone:'',
+        kind:'สอนแทน', y_id:'', y_name:nm, y_note:note, y_phone:'',
         day_back:'', per_back:'', y_sub:'', y_room:'', room_back:'', date_back:'', week_offset:null,
-        score:null, impact_tag:'ผู้สอนแทนนอกระบบ', warnings:[] });
+        score:null, impact_tag:'ผู้สอนแทนนอกระบบ', warnings:[] }, old?old.id:null);
       if(!r.ok){ msg.hidden=false; msg.textContent=r.error; return; }
-      A.closeDialog(); A.toast('บันทึกข้อเสนอแล้ว (ผู้สอนแทนนอกระบบ)');
-      if(A.route.name==='pick') A.go('#plan'); else A.rerender();
+      A.closeDialog();
+      if(A.route.name==='pick') A.leavePick(!!old); else A.rerender();
     };
   };
   A.acts.extOpen=function(el){ A.openExternal(el.getAttribute('data-date'), el.getAttribute('data-per')); };

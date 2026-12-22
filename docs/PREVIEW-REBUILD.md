@@ -39,6 +39,7 @@ Page weight on first load: about 0.3 MB (was 2.6 MB in one file).
 - The absent teacher only changes by picking from the list (F06).
 - “สอนแทน ไม่ต้องคืน” search: any teacher free in that slot, same `free()` rule and ledger (F07).
 - Give-back dates outside the semester are not offered (F04). Leave rule (2026-12-23): nobody is asked to teach while away. `S.onLeave(teacher, date, period)` in js/dynamic.js is the one definition (full day = all 9 periods, half days = 1–4 / 5–9, บางคาบ = the listed periods; `day.periods` alone is not enough because it lists only taught periods). It covers every leave day of the absent teacher and the covering teacher, in the lists, in `A.commitEntry`, and as a warning when a leave round is added over a swap already saved. A give-back on a part-day leave is allowed with a caveat.
+- Editing a saved entry (2026-12-23): “แก้ไข” on the plan, list and packet pages opens `#pick` on that period with the saved choice selected; the page is in edit mode whenever the period already has an entry. `A.saveProposal(entry, editId)` is the one save path; `A.replaceEntry` puts the new version in the old one's place (same id) in one save, with the same gates as a new entry minus the entry itself. An edited entry always returns to เสนอ (what was approved was the old arrangement); “เลิกทำ” restores the old version and its status. Cancelled entries and approved ones already in the past cannot be edited.
 - Every status change (single or bulk) offers “เลิกทำ” in the toast for 10 seconds; it goes through the same conflict check and corrects the approved-since-backup count.
 
 ## ใบขอแลกคาบ → PDF / DOCX (added 2026-11-16)
@@ -77,6 +78,7 @@ node tests/preview-core.cjs [private/swap_backup_….json]
 node tests/preview-dynamic.cjs
 node tests/modes.cjs
 node tests/leave-store.cjs
+node tests/edit-entry.cjs
 node private/test_ledger_suite.js legacy/index.html
 node tools/serve-preview.cjs      # http://127.0.0.1:8765/  (old app: /legacy/)
 ```

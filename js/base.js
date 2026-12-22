@@ -104,6 +104,8 @@
   };
   // the partner key used in routes: teacher id, or "~name" for an off-roster substitute
   A.partnerKey=function(e){ return e.y_id ? e.y_id : '~'+(e.y_name||''); };
+  A.packetHref=function(e){ return '#packet/'+encodeURIComponent(e.me_id)+'/'+encodeURIComponent(A.partnerKey(e)); };
+  A.editBtn=function(e){ return A.canEdit(e)?'<button class="btn btn-sm" data-act="editEntry" data-id="'+h(e.id)+'" title="เปลี่ยนครู วันสอนคืน หรือแบบการแลก">'+icon('edit')+'แก้ไข</button>':''; };
   A.partnerLabel=function(e){ return e.y_name||e.y_id||'—'; };
 
   // plain-Thai sentences describing what one entry changes (time swap: each
@@ -136,22 +138,75 @@
     return null;
   };
 
-  /* write-gates: the stable app's three checks in the same order, plus the leave check */
-  A.commitEntry=function(entry){
-    var sem=A.sem(); if(!sem) return {ok:false, error:'ยังไม่มีภาคเรียน'};
-    if(A.readOnly()) return {ok:false, error:S.readOnlyText()};
+  function sameSlot(a, b){ return a.me_id===b.me_id && String(a.date_absent).slice(0,10)===String(b.date_absent).slice(0,10) && String(a.per_give)===String(b.per_give); }
+  function clashText(log, entry, skipId){
+    var cf=S.ledgerConflicts(log, entry, skipId);
+    return cf.length ? 'ชนกับรายการที่มีอยู่ — '+S.ledgerConflictText(cf[0]) : '';
+  }
+  /* write-gates: the stable app's three checks in the same order, plus the leave check.
+     skipId = the entry being edited: it does not stand in its own way. */
+  function entryIssue(entry, skipId){
+    if(!A.sem()) return 'ยังไม่มีภาคเรียน';
+    if(A.readOnly()) return S.readOnlyText();
     var log=A.log();
     for(var i=0;i<log.length;i++){ var ex=log[i];
-      if(ex && ex.status!=='ยกเลิก' && ex.me_id===entry.me_id && ex.date_absent===entry.date_absent && String(ex.per_give)===String(entry.per_give))
-        return {ok:false, error:'คาบนี้มีผู้สอนแทนอยู่แล้ว — '+(ex.y_name||ex.y_id)+' (สถานะ: '+ex.status+') หากต้องการเปลี่ยน ให้ยกเลิกรายการเดิมก่อน'}; }
-    var cf=S.ledgerConflicts(log, entry);
-    if(cf.length) return {ok:false, error:'ชนกับรายการที่มีอยู่ — '+S.ledgerConflictText(cf[0])};
+      if(ex && ex.id!==skipId && ex.status!=='ยกเลิก' && sameSlot(ex, entry))
+        return 'คาบนี้มีผู้สอนแทนอยู่แล้ว — '+(ex.y_name||ex.y_id)+' (สถานะ: '+ex.status+') หากต้องการเปลี่ยน ให้กด “แก้ไข” ที่รายการเดิม'; }
+    var cf=clashText(log, entry, skipId); if(cf) return cf;
     var aw=A.awayInEntry(entry);
-    if(aw) return {ok:false, error:aw.name+' ลาอยู่ ('+A.dMid(aw.date)+' คาบ '+aw.per+') จึงมาสอนคาบนั้นไม่ได้'};
-    log.push(entry);
+    return aw ? aw.name+' ลาอยู่ ('+A.dMid(aw.date)+' คาบ '+aw.per+') จึงมาสอนคาบนั้นไม่ได้' : '';
+  }
+  A.commitEntry=function(entry){
+    var bad=entryIssue(entry); if(bad) return {ok:false, error:bad};
+    var log=A.log(); log.push(entry);
     var r=STORE.save();
     if(!r.ok){ log.pop(); return {ok:false, error:r.error}; }
     return {ok:true, id:entry.id};
+  };
+
+  /* ───────── editing a saved entry ─────────
+     The new version takes the old one's place (same id and position) in ONE save, so the period is never
+     left uncovered and a refused save leaves the old entry whole. What was agreed or approved was the old
+     arrangement, so an edited entry always goes back to เสนอ. */
+  A.canEdit=function(e){ return !A.readOnly() && e.status!=='ยกเลิก' && !S.isFinished(e); };
+  A.sameDeal=function(a, b){
+    return a.y_id===b.y_id && (!!a.y_id || a.y_name===b.y_name) && S.isSubOnly(a)===S.isSubOnly(b) &&
+      (S.isSubOnly(a) || (String(a.date_back).slice(0,10)===String(b.date_back).slice(0,10) && String(a.per_back)===String(b.per_back)));
+  };
+  A.replaceEntry=function(id, entry){
+    var f=S.findLogEntry(id);
+    if(!f || f.e.status==='ยกเลิก') return {ok:false, error:'รายการเดิมถูกลบหรือยกเลิกไปแล้ว'};
+    if(!sameSlot(f.e, entry)) return {ok:false, error:'แก้ได้เฉพาะคาบเดิม'};
+    var bad=entryIssue(entry, id); if(bad) return {ok:false, error:bad};
+    var old=f.e, next={}; for(var k in entry) next[k]=entry[k];
+    next.id=id; next.created_at=old.created_at; next.status='เสนอ';
+    f.log[f.i]=next;
+    var r=STORE.save(); if(!r.ok){ f.log[f.i]=old; return {ok:false, error:r.error}; }
+    return {ok:true, id:id, old:old, next:next};
+  };
+  // put the old version back, unless its slots were taken meanwhile. Its approval was counted when it was given.
+  A.undoReplace=function(x){
+    if(A.readOnly()) return {ok:false, error:S.readOnlyText()};
+    var f=S.findLogEntry(x.id);
+    if(!f || f.e!==x.next || f.e.status!=='เสนอ') return {ok:false, error:'รายการนี้ถูกแก้ต่อไปแล้ว'};
+    var cf=clashText(f.log, x.old, x.id); if(cf) return {ok:false, error:cf};
+    f.log[f.i]=x.old;
+    var r=STORE.save(); if(!r.ok){ f.log[f.i]=x.next; return {ok:false, error:r.error}; }
+    return {ok:true};
+  };
+  // the one way every page saves a proposal: a new one, or (editId) a new version of a saved one
+  A.saveProposal=function(entry, editId, link){
+    var r=editId?A.replaceEntry(editId, entry):A.commitEntry(entry); if(!r.ok) return r;
+    var o=link?{go:A.packetHref(entry), label:'ดูตารางไปคุย'}:{};
+    if(editId) o.undo=function(){
+      var u=A.undoReplace(r);
+      if(!u.ok){ A.rerender(); A.tell('เลิกทำไม่ได้', '<p>'+h(u.error)+'</p>'); return; }
+      A.toast('กลับเป็นรายการเดิมแล้ว — '+A.partnerLabel(r.old));
+      // the packet page is named after the partner, who may just have changed back
+      if(A.route.name==='packet' && location.hash!==A.packetHref(r.old)) A.go(A.packetHref(r.old)); else A.rerender();
+    };
+    A.toast((editId?'แก้ไขข้อเสนอแล้ว':'บันทึกข้อเสนอแล้ว')+' — '+A.partnerLabel(entry), o);
+    return r;
   };
   // undo=true puts back a status changed a moment ago: it is not a new approval, and undoing one takes it off the count
   A.setStatus=function(id, st, undo){

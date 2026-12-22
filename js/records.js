@@ -14,7 +14,7 @@
     return e.status===st;
   }
   function pairKey(e){ return e.me_id+'→'+A.partnerKey(e); }
-  function packetHref(e){ return '#packet/'+encodeURIComponent(e.me_id)+'/'+encodeURIComponent(A.partnerKey(e)); }
+  var packetHref=A.packetHref;
 
   A.pages.list={
     render:function(){
@@ -46,7 +46,7 @@
               '<div class="ent-b">'+(S.isSubOnly(e)?'<b>สอนแทน</b><span class="sub">ไม่มีการสอนคืน</span>'
                 :'<b>สอนคืน <span class="mono">'+h(A.dMid(e.date_back))+' · คาบ '+h(A.pad2(e.per_back))+'</span></b><span class="sub">'+h(e.y_sub||'')+' · ห้อง '+h(e.y_room||e.room_back||'—')+'</span>')+'</div>'+
               '<div class="ent-c">'+note+'</div>'+
-              '<div class="ent-d">'+A.statusSelect(e)+(e.status==='เสนอ'&&!ro?'<button class="btn btn-sm btn-ghost" data-act="delEntry" data-id="'+h(e.id)+'" title="ลบข้อเสนอ" aria-label="ลบข้อเสนอ">'+icon('trash')+'</button>':'')+'</div></li>';
+              '<div class="ent-d">'+A.statusSelect(e)+A.editBtn(e)+(e.status==='เสนอ'&&!ro?'<button class="btn btn-sm btn-ghost" data-act="delEntry" data-id="'+h(e.id)+'" title="ลบข้อเสนอ" aria-label="ลบข้อเสนอ">'+icon('trash')+'</button>':'')+'</div></li>';
           }).join('')+'</ul></article>';
       }).join('');
       function fchip(k, label){ return '<button class="fchip'+(ls.st===k?' on':'')+'" data-act="lsSt" data-st="'+k+'"'+(ls.st===k?' aria-pressed="true"':' aria-pressed="false"')+'>'+label+' <span class="num">'+cnt[k]+'</span></button>'; }
@@ -57,7 +57,7 @@
           '<label><input type="radio" name="lsWho" value="all" data-chg="lsWho"'+(ls.who==='all'?' checked':'')+'><span>ทุกคน</span></label></div>'+
           '<div class="fchips">'+fchip('open','กำลังดำเนินการ')+fchip('เสนอ','เสนอ')+fchip('รออนุมัติ','รออนุมัติ')+fchip('อนุมัติแล้ว','อนุมัติแล้ว')+fchip('ยกเลิก','ยกเลิก')+fchip('all','ทั้งหมด')+'</div></div>'+
         (body||'<p class="empty">'+(all.length?'ไม่มีรายการตามตัวกรองนี้':'ยังไม่มีรายการ — เริ่มที่หน้า <a href="#plan">จัดคาบที่ลา</a> แล้วกด “หาคนแทน”')+'</p>')+
-        '<p class="foot-note">ลบได้เฉพาะรายการที่ยัง “เสนอ” · รายการที่เลยขั้นเสนอแล้วให้เปลี่ยนเป็น “ยกเลิก” เพื่อคืนคาบ · “เสนอ” และ “รออนุมัติ” จองคาบไว้เช่นเดียวกับ “อนุมัติแล้ว”</p>';
+        '<p class="foot-note">“แก้ไข” เปลี่ยนครู วันสอนคืน หรือแบบการแลกได้โดยไม่ต้องลบ · ลบได้เฉพาะรายการที่ยัง “เสนอ” · รายการที่เลยขั้นเสนอแล้วให้เปลี่ยนเป็น “ยกเลิก” เพื่อคืนคาบ · “เสนอ” และ “รออนุมัติ” จองคาบไว้เช่นเดียวกับ “อนุมัติแล้ว”</p>';
     }
   };
   A.acts.lsSt=function(el){ ls.st=el.getAttribute('data-st'); A.rerender(); };
@@ -107,7 +107,7 @@
         (yId?' · '+A.phoneLink(S.phoneFor(yId)):(f.y_note?' · '+h(f.y_note):''))+'</p></div></header>';
       var banner='';
       if(isDraft) banner='<div class="banner info no-print"><div><b>ตัวอย่าง — ยังไม่ได้บันทึก</b><p>นี่คือตารางจำลองของตัวเลือกที่กำลังดู การเปิดดูไม่จองคาบและไม่เปลี่ยนสถานะใด ๆ</p></div>'+
-        '<button class="btn btn-primary" data-act="draftSave"'+(ro?' disabled':'')+'>'+icon('check')+'บันทึกเป็นข้อเสนอ</button></div>';
+        '<button class="btn btn-primary" data-act="draftSave"'+(ro||A.draft.same?' disabled':'')+'>'+icon('check')+(A.draft.editId?'บันทึกการแก้ไข':'บันทึกเป็นข้อเสนอ')+'</button></div>';
       var bulk='';
       if(!isDraft && !ro){
         var nP=entries.filter(function(e){ return e.status==='เสนอ'; }).length, nW=entries.filter(function(e){ return e.status==='รออนุมัติ'; }).length;
@@ -122,7 +122,7 @@
         return '<li><div class="pk-lines">'+A.entryLines(e).map(function(l){
             return '<p><span class="when">'+h(A.dMid(l.date))+' · คาบ '+h(A.pad2(l.per))+'</span><b>'+h(l.text)+'</b> <span class="muted">'+h(l.sub)+'</span></p>'; }).join('')+
           (w.length?'<p class="pk-warn">'+icon('warn')+h(w.join(' · '))+'</p>':'')+'</div>'+
-          '<div class="pk-st no-print">'+(isDraft?A.chip('เสนอ','<span class="muted">(ยังไม่บันทึก)</span>'):A.statusSelect(e)+
+          '<div class="pk-st no-print">'+(isDraft?A.chip('เสนอ','<span class="muted">(ยังไม่บันทึก)</span>'):A.statusSelect(e)+A.editBtn(e)+
             (e.status==='เสนอ'&&!ro?'<button class="btn btn-sm btn-ghost" data-act="delEntry" data-id="'+h(e.id)+'" aria-label="ลบข้อเสนอ">'+icon('trash')+'</button>':''))+'</div>'+
           '<div class="pk-st print-only">'+h(e.status)+'</div></li>'; }).join('')+'</ol>';
       sum+='</section>';
@@ -157,9 +157,9 @@
   };
   A.acts.draftSave=function(){
     if(!A.draft) return;
-    var e=A.draft.entry, r=A.commitEntry(e);
+    var e=A.draft.entry, r=A.saveProposal(e, A.draft.editId);
     if(!r.ok){ A.tell('บันทึกไม่ได้', '<p>'+h(r.error)+'</p>'); return; }
-    A.draft=null; A.toast('บันทึกข้อเสนอแล้ว');
-    A.go('#packet/'+encodeURIComponent(e.me_id)+'/'+encodeURIComponent(A.partnerKey(e)));
+    if(A.draft.editId) A.restoreMe();
+    A.draft=null; A.go(A.packetHref(e));
   };
 })();
