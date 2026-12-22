@@ -291,18 +291,52 @@
   function secOut(){
     var ds=S.daysSince(STORE.data.lastBackupAt), sem=A.sem();
     if(!sem) return '';
-    return '<section class="card" id="sec-out"><h2 class="card-h">ส่งข้อมูลออก</h2><div class="outs">'+
+    return '<section class="card" id="sec-out"><h2 class="card-h">สำรองและส่งข้อมูลออก</h2><div class="outs">'+
+      '<div class="out"><h3>'+icon('copy')+'ของฉันเอง: กันหาย / ย้ายเครื่อง</h3><p>ทุกอย่างในเครื่องนี้ รวมรายการแลกคาบ รอบการลา วันหยุด และข้อมูลในใบขอแลก · สำรองล่าสุด: <b>'+(ds==null?'ยังไม่เคย':(ds===0?'วันนี้':ds+' วันที่แล้ว'))+'</b></p>'+
+        '<button class="btn btn-primary" data-act="backup">'+icon('down')+'ไฟล์สำรองของฉัน</button></div>'+
       '<div class="out"><h3>'+icon('user')+'ให้ครูคนอื่นใช้</h3><p>ตารางสอนและเบอร์ติดต่อของภาคเรียน '+h(sem.meta.label)+' ในไฟล์เดียว <b>ไม่มี</b>รายการแลกคาบหรือรอบการลาของคุณ ผู้รับแค่ลากไฟล์มาวางบนเว็บ</p>'+
-        '<button class="btn btn-primary" data-act="exportPack">'+icon('down')+'ไฟล์ข้อมูลโรงเรียน</button></div>'+
-      '<div class="out"><h3>'+icon('copy')+'ของฉันเอง: ย้ายเครื่อง / กันหาย</h3><p>ทุกอย่างในเครื่องนี้ รวมรายการแลกคาบ รอบการลา และข้อมูลในใบขอแลก · สำรองล่าสุด: '+(ds==null?'ยังไม่เคย':(ds===0?'วันนี้':ds+' วันที่แล้ว'))+'</p>'+
-        '<button class="btn" data-act="backup">'+icon('down')+'ไฟล์สำรองของฉัน</button></div></div>'+
+        '<button class="btn" data-act="exportPack">'+icon('down')+'ไฟล์ข้อมูลโรงเรียน</button></div></div>'+
       '<p class="hint">ทั้งสองไฟล์มีชื่อและเบอร์โทรของครู — ส่งให้เฉพาะคนในโรงเรียน อย่าอัปโหลดขึ้นที่สาธารณะ</p>'+note('out')+note('backup')+'</section>';
   }
+  function secHol(){
+    var sem=A.sem(); if(!sem) return '';
+    var L=S.holidaysOf(), ro=A.readOnly(), dis=ro?' disabled':'';
+    return '<section class="card" id="sec-hol"><h2 class="card-h">วันหยุดและวันงดสอน</h2>'+
+      '<p class="muted sm">วันที่อยู่ในรายการนี้จะไม่ถูกเสนอเป็นวันสอนคืน และไม่นับเป็นคาบที่ต้องหาคนแทน</p>'+
+      (L.length?'<ul class="hol-list">'+L.map(function(x){ return '<li><b>'+h(A.dMid(x.date))+'</b><span>'+h(x.name)+'</span><button class="btn btn-sm btn-ghost" data-act="holDel" data-date="'+h(x.date)+'"'+dis+' title="ลบ" aria-label="ลบ '+h(A.dMid(x.date)+' '+x.name)+'">'+icon('trash')+'</button></li>'; }).join('')+'</ul>'
+        :'<p class="empty">ยังไม่มีวันหยุดในรายการ</p>')+
+      '<div class="row2"><label class="fld"><span>ตั้งแต่</span><input type="date" class="inp" id="holFrom"'+dis+'></label>'+
+      '<label class="fld"><span>ถึง (เว้นได้ถ้าหยุดวันเดียว)</span><input type="date" class="inp" id="holTo"'+dis+'></label></div>'+
+      '<label class="fld"><span>ชื่อวัน</span><input class="inp" id="holName" autocomplete="off" placeholder="เช่น กีฬาสี หรือ มาฆบูชา"'+dis+'></label>'+
+      '<div class="tools hol-acts"><button class="btn" data-act="holAdd"'+dis+'>'+icon('plus')+'เพิ่มวันหยุด</button>'+
+      '<button class="btn btn-ghost" data-act="holFixed"'+dis+'>เติมวันหยุดราชการที่วันที่ตายตัว</button></div>'+
+      '<p class="hint">ปุ่มเติมใส่เฉพาะวันที่ตรงกันทุกปี เช่น 10 ธ.ค. และ 1 ม.ค. พร้อมวันชดเชย — มาฆบูชา วันหยุดพิเศษ และวันงดสอนของโรงเรียนต้องเพิ่มเอง</p>'+note('hol')+'</section>';
+  }
+  A.acts.holAdd=function(){
+    function v(id){ return (document.getElementById(id).value||'').trim(); }
+    var f=v('holFrom'), r=S.holidaysAdd(f, v('holTo')||f, v('holName'));
+    if(r.ok) say('hol','เพิ่มแล้ว '+r.n+' วัน'); else { A.toast(r.error,{bad:true}); return; }   // keep what was typed
+    A.rerender();
+  };
+  A.acts.holDel=function(el){
+    var d=el.getAttribute('data-date'), old=S.holidayOn(d); if(!old) return;
+    var r=S.holidaysSave(S.holidaysOf().filter(function(x){ return x.date!==d; }));
+    if(!r.ok){ A.toast(r.error,{bad:true}); return; }
+    A.toast('ลบวันหยุด '+A.dMid(d)+' แล้ว',{undo:function(){ var u=S.holidaysAdd(d, d, old.name); if(!u.ok) A.toast(u.error,{bad:true}); A.rerender(); }});
+    A.rerender();
+  };
+  A.acts.holFixed=function(){
+    var m=A.sem().meta, have=S.holidaysOf();
+    if(!m.startDate || !m.endDate){ say('hol','ภาคเรียนนี้ไม่มีวันเปิด–ปิด จึงเติมให้ไม่ได้',true); A.rerender(); return; }
+    var add=S.fixedHolidays(String(m.startDate).slice(0,10), String(m.endDate).slice(0,10)).filter(function(x){ return !have.some(function(y){ return y.date===x.date; }); });
+    var r=add.length?S.holidaysSave(have.concat(add)):{ok:true};
+    say('hol', r.ok?(add.length?'เติมแล้ว '+add.length+' วัน — ตรวจเทียบกับปฏิทินโรงเรียนอีกครั้ง':'มีครบแล้ว ไม่มีวันให้เติม'):h(r.error), !r.ok); A.rerender();
+  };
   function secPrep(){
     return '<section class="card" id="sec-prep"><h2 class="card-h">สำหรับผู้ดูแล: เตรียมภาคเรียนใหม่</h2><ol class="guide">'+
       '<li>ลากไฟล์ <b>ตารางสอน .xlsx</b> (ชีต <code>VERIFIED_DATA</code>) มาวาง แล้วตั้งชื่อภาคเรียน</li>'+
       '<li>ลากไฟล์ <b>เบอร์ติดต่อ .xlsx</b> มาวาง (ไม่บังคับ) — ลากพร้อมกันสองไฟล์ก็ได้</li>'+
-      '<li>กด <b>ไฟล์ข้อมูลโรงเรียน</b> ในหัวข้อ “ส่งข้อมูลออก” แล้วส่งไฟล์นั้นให้ครูคนอื่น</li></ol>'+
+      '<li>กด <b>ไฟล์ข้อมูลโรงเรียน</b> ในหัวข้อ “สำรองและส่งข้อมูลออก” แล้วส่งไฟล์นั้นให้ครูคนอื่น</li></ol>'+
       '<div class="tools"><button class="btn btn-sm btn-ghost" data-act="tmplSchedule">ดาวน์โหลดแม่แบบตารางสอน</button><button class="btn btn-sm btn-ghost" data-act="tmplPhone">ดาวน์โหลดแม่แบบเบอร์ติดต่อ</button></div></section>';
   }
   function settingRow(m, st, defs){
@@ -351,20 +385,20 @@
   }
   // three sub-tabs instead of one long stack; deep links (#data/<section>) open the tab that holds the section
   var dtab=1, TABS=[[1,'ข้อมูลของฉัน'],[2,'การจัดอันดับ'],[3,'สำหรับผู้ดูแลและเครื่องมือ']];
-  var SEC_TAB={sem:1, 'in':1, out:1, guide:1, settings:2, prep:3, admin:3};
+  var SEC_TAB={sem:1, hol:1, 'in':1, out:1, guide:1, settings:2, prep:3, admin:3};
   A.pages.data={
     render:function(args){
       if(args[0] && SEC_TAB[args[0]]) dtab=SEC_TAB[args[0]];
       var body = dtab===2 ? '<div class="data-one">'+secSettings()+'</div>'
                : dtab===3 ? '<div class="data-grid"><div>'+secPrep()+'</div><div>'+secAdmin()+'</div></div>'
-               : '<div class="data-grid"><div>'+secSemester()+secIn()+'</div><div>'+secOut()+secGuide()+'</div></div>';
+               : '<div class="data-grid"><div>'+secSemester()+secHol()+'</div><div>'+secOut()+secIn()+secGuide()+'</div></div>';
       return '<header class="page-head"><div><h1>ข้อมูลและตั้งค่า</h1><p>นำข้อมูลเข้า ส่งออก และตั้งค่า — ข้อมูลของเว็บนี้แยกจากเว็บเดิม (legacy)</p></div></header>'+
         (STORE.loadError?'<div class="banner bad">'+icon('warn')+'<div><b>อ่านข้อมูลเดิมในเครื่องไม่สำเร็จ</b><p>'+h(STORE.loadError)+'</p><p>โปรแกรมจะไม่บันทึกทับข้อมูลเดิม — ใช้ “ล้างทั้งหมด” ในแท็บ “สำหรับผู้ดูแลและเครื่องมือ” แล้วนำไฟล์สำรองมาวางใหม่</p></div></div>':'')+
         '<div class="subtabs" role="tablist">'+TABS.map(function(t){ return '<button class="subtab'+(t[0]===dtab?' on':'')+'" role="tab" data-act="dataTab" data-tab="'+t[0]+'" aria-selected="'+(t[0]===dtab?'true':'false')+'">'+t[1]+'</button>'; }).join('')+'</div>'+
         body;
     },
     after:function(view, args){
-      if(args[0]){ var el=document.getElementById('sec-'+args[0]); if(el){ el.scrollIntoView({block:'start'}); el.classList.add('flash'); } }
+      if(args[0]){ var el=document.getElementById('sec-'+args[0]); if(el){ el.scrollIntoView({block:'start'}); el.classList.add('flash'); A.showAt='sec-'+args[0]; } }
       var adv=view.querySelector('[data-adv]');
       if(adv) adv.addEventListener('toggle', function(){ try{ localStorage.setItem('swap_preview_adv_view', adv.open?'1':'0'); }catch(_){} });
     }

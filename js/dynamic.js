@@ -137,6 +137,44 @@
   };
   S.onLeave=function(tid, dateISO, per){ var f=tid?S.leaveRoundFor(tid, dateISO):null; return !!f && S.leaveCovers(f.day, per); };
 
+  /* ---------- holidays / no-class days ----------
+     sem.holidays = [{date, name}], weekdays only, whole days. Nothing can be taught on one, so it is never
+     offered as a give-back, needs no cover, and is skipped when a leave round is made. The weekly-load score
+     still counts a normal week (it compares teachers over the same week). */
+  S.holidaysOf=function(){ var sem=S.STORE.activeSemester(); return (sem && sem.holidays) || []; };
+  S.holidayOn=function(date){ var d=String(date||'').slice(0,10), L=S.holidaysOf(); for(var i=0;i<L.length;i++) if(L[i].date===d) return L[i]; return null; };
+  S.holidaysSave=function(list){
+    var sem=S.STORE.activeSemester(); if(!sem) return {ok:false, error:'ยังไม่มีภาคเรียน'};
+    if(S.isReadOnly()) return {ok:false, error:S.readOnlyText()};
+    var old=sem.holidays; sem.holidays=list.slice().sort(function(a,b){ return a.date<b.date?-1:1; });
+    var r=S.STORE.save(); if(!r.ok) sem.holidays=old;
+    return r;
+  };
+  // adds every weekday from..to; a date already listed takes the new name. → {ok, n}
+  S.holidaysAdd=function(from, to, name){
+    var days=[], d=from, bad={ok:false, error:'ไม่มีวันจันทร์–ศุกร์ในช่วงที่เลือก'};
+    if(!S.ttWeekStart(from) || !S.ttWeekStart(to) || to<from) return {ok:false, error:'กรอกวันที่ให้ถูกต้อง วันสิ้นสุดต้องไม่อยู่ก่อนวันเริ่ม'};
+    for(var i=0; d<=to; i++){ if(i>60) return {ok:false, error:'ช่วงวันยาวเกิน 60 วัน'}; if(S.weekdayThai(d)) days.push({date:d, name:name||'วันหยุด'}); d=S.ttAddDays(d,1); }
+    if(!days.length) return bad;
+    var r=S.holidaysSave(S.holidaysOf().filter(function(x){ return !days.some(function(y){ return y.date===x.date; }); }).concat(days));
+    return r.ok ? {ok:true, n:days.length} : r;
+  };
+  // government holidays that fall on the same date every year; one on a weekend moves to the next free working day.
+  // Lunar holidays and extra days announced by the cabinet are not here: the user adds those.
+  var FIXED=[['01-01','วันขึ้นปีใหม่'],['04-06','วันจักรี'],['04-13','วันสงกรานต์'],['04-14','วันสงกรานต์'],['04-15','วันสงกรานต์'],['05-04','วันฉัตรมงคล'],
+    ['06-03','วันเฉลิมพระชนมพรรษา พระบรมราชินี'],['07-28','วันเฉลิมพระชนมพรรษา ร.10'],['08-12','วันแม่แห่งชาติ'],['10-13','วันนวมินทรมหาราช'],['10-23','วันปิยมหาราช'],
+    ['12-05','วันพ่อแห่งชาติ'],['12-10','วันรัฐธรรมนูญ'],['12-31','วันสิ้นปี']];
+  S.fixedHolidays=function(start, end){
+    var out=[], late=[], used={};
+    for(var y=+start.slice(0,4)-1; y<=+end.slice(0,4); y++) FIXED.forEach(function(f){ var d=y+'-'+f[0];
+      if(S.weekdayThai(d)){ used[d]=1; out.push({date:d, name:f[1]}); } else late.push({date:d, name:f[1]+' (ชดเชย)'}); });
+    late.forEach(function(x){ var d=x.date; while(!S.weekdayThai(d) || used[d]) d=S.ttAddDays(d,1); used[d]=1; out.push({date:d, name:x.name}); });
+    return out.filter(function(x){ return x.date>=start && x.date<=end; }).sort(function(a,b){ return a.date<b.date?-1:1; });
+  };
+  var audit0=S.auditActive, between0=S.leaveDatesBetween;
+  S.auditActive=function(){ var a=audit0(); a.uncovered=a.uncovered.filter(function(u){ return !S.holidayOn(u.date); }); a.ok=!a.collisions.length && !a.uncovered.length; return a; };
+  S.leaveDatesBetween=function(from, to, tid){ return between0(from, to, tid).filter(function(d){ return !S.holidayOn(d); }); };
+
   /* Substitute (no give-back) weights. Its own formula, not the swap one (v3, 2026-11-25, agreed with the
      school): a sudden sick day needs someone who can look after this class and has a light day, so the
      subject group and the class weigh most, the day's load is counted per period, and the weekly load is

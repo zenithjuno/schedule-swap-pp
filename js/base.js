@@ -131,8 +131,10 @@
       .replace(/ประชุม Me/g,me+'ต้องงดประชุม').replace(/ประชุม Y/g,y+'ต้องงดประชุม').trim();
   };
 
-  // who would be away in a period this entry makes them teach → {name, date, per}, or null
+  // a period this entry fills that cannot really be taught: a holiday, or somebody on leave → {name, date, per, holiday?}, or null
   A.awayInEntry=function(e){
+    var hol=S.holidayOn(e.date_absent); if(hol) return {name:e.y_name||e.y_id, date:e.date_absent, per:e.per_give, holiday:hol.name};
+    hol=e.date_back?S.holidayOn(e.date_back):null; if(hol) return {name:e.me_name||e.me_id, date:e.date_back, per:e.per_back, holiday:hol.name};
     if(S.onLeave(e.y_id, e.date_absent, e.per_give)) return {name:e.y_name||e.y_id, date:e.date_absent, per:e.per_give};
     if(e.date_back && S.onLeave(e.me_id, e.date_back, e.per_back)) return {name:e.me_name||e.me_id, date:e.date_back, per:e.per_back};
     return null;
@@ -154,6 +156,7 @@
         return 'คาบนี้มีผู้สอนแทนอยู่แล้ว — '+(ex.y_name||ex.y_id)+' (สถานะ: '+ex.status+') หากต้องการเปลี่ยน ให้กด “แก้ไข” ที่รายการเดิม'; }
     var cf=clashText(log, entry, skipId); if(cf) return cf;
     var aw=A.awayInEntry(entry);
+    if(aw && aw.holiday) return A.dMid(aw.date)+' เป็นวันหยุด ('+aw.holiday+') จึงจัดสอนในวันนั้นไม่ได้';
     return aw ? aw.name+' ลาอยู่ ('+A.dMid(aw.date)+' คาบ '+aw.per+') จึงมาสอนคาบนั้นไม่ได้' : '';
   }
   A.commitEntry=function(entry){
@@ -168,7 +171,7 @@
      The new version takes the old one's place (same id and position) in ONE save, so the period is never
      left uncovered and a refused save leaves the old entry whole. What was agreed or approved was the old
      arrangement, so an edited entry always goes back to เสนอ. */
-  A.canEdit=function(e){ return !A.readOnly() && e.status!=='ยกเลิก' && !S.isFinished(e); };
+  A.canEdit=function(e){ return !A.readOnly() && e.status!=='ยกเลิก' && !S.isFinished(e) && !S.holidayOn(e.date_absent); };   // on a holiday there is nothing to cover: cancel it
   A.sameDeal=function(a, b){
     return a.y_id===b.y_id && (!!a.y_id || a.y_name===b.y_name) && S.isSubOnly(a)===S.isSubOnly(b) &&
       (S.isSubOnly(a) || (String(a.date_back).slice(0,10)===String(b.date_back).slice(0,10) && String(a.per_back)===String(b.per_back)));
@@ -198,6 +201,9 @@
   A.saveProposal=function(entry, editId, link){
     var r=editId?A.replaceEntry(editId, entry):A.commitEntry(entry); if(!r.ok) return r;
     var o=link?{go:A.packetHref(entry), label:'ดูตารางไปคุย'}:{};
+    // arranging a leave round period by period: offer the next open one straight away
+    var nx=link && !editId ? A.nextOpen((S.leaveRoundFor(entry.me_id, entry.date_absent)||{}).round, entry.date_absent, entry.per_give) : null;
+    if(nx) o={go:nx.href, label:'คาบถัดไป: '+A.dShort(nx.date)+' คาบ '+nx.per, long:true};
     if(editId) o.undo=function(){
       var u=A.undoReplace(r);
       if(!u.ok){ A.rerender(); A.tell('เลิกทำไม่ได้', '<p>'+h(u.error)+'</p>'); return; }
@@ -290,7 +296,9 @@
     var body='';
     S.DAYS.forEach(function(dy){
       var dateISO=S.ttDateForDay(weekStart, dy);
-      body+='<tr><th class="tt-day" scope="row">'+h(dy)+'<span>'+h(A.dShort(dateISO).replace(/^\S+\s/,''))+'</span></th>';
+      var hol=S.holidayOn(dateISO);
+      body+='<tr'+(hol?' class="tt-hol"':'')+'><th class="tt-day" scope="row">'+h(dy)+'<span>'+h(A.dShort(dateISO).replace(/^\S+\s/,''))+'</span>'+(hol?'<span class="tt-hol-n">หยุด</span>':'')+'</th>';
+      if(hol) notes.push('วัน'+dy+'ที่ '+A.dMid(dateISO).replace(/^\S+\s/,'')+' เป็นวันหยุด: '+hol.name);
       for(var per=1;per<=9;per++){
         var ms=ttMatches(tid, dateISO, per, entries), cell;
         if(ms.length>1){
@@ -364,6 +372,7 @@
     dlg=document.getElementById('dlg');
     dlg.className='dlg '+(opt.cls||'');
     dlg.innerHTML='<div class="dlg-box">'+html+'</div>';
+    A.beEcho(dlg);
     if(!dlg.open) dlg.showModal();
     // a late close event from the previous dialog must not tear down the one just opened
     dlg.onclose=function(){ if(dlg.open) return; dlg.innerHTML=''; if(opt.onClose) opt.onClose(); };
@@ -387,9 +396,10 @@
   A.toast=function(msg, o){
     o=o||{}; var t=document.getElementById('toast');
     t.innerHTML='<span>'+h(msg)+'</span>'+(o.undo?'<button class="toast-go" id="toastUndo">เลิกทำ</button>':'')+(o.go?'<a class="toast-go" href="'+h(o.go)+'">'+h(o.label||'ดู')+'</a>':'');
+    var go=t.querySelector('a.toast-go'); if(go) go.onclick=function(){ setTimeout(A.hideToast, 0); };   // the link's page has its own buttons there
     if(o.undo) document.getElementById('toastUndo').onclick=function(){ A.hideToast(); o.undo(); };
     t.className='toast show'+(o.bad?' bad':''); clearTimeout(toastT);
-    toastT=setTimeout(A.hideToast, o.undo?10000:(o.bad?7000:4200));
+    toastT=setTimeout(A.hideToast, (o.undo||o.long)?10000:(o.bad?7000:4200));
   };
   // emptied as well as hidden, so an expired undo button cannot be reached with Tab
   A.hideToast=function(){ var t=document.getElementById('toast'); clearTimeout(toastT); t.className='toast'; t.innerHTML=''; };
@@ -464,15 +474,16 @@
     // a leave round added after a swap was saved can land on a period somebody promised to teach
     var away=A.live().map(function(e){ var w=A.awayInEntry(e); return w && String(w.date).slice(0,10)>=today ? {e:e, w:w} : null; }).filter(Boolean);
     if(away.length){
-      out+='<div class="banner bad">'+icon('warn')+'<div><b>มี '+away.length+' รายการที่ให้ครูมาสอนในวันที่ลาอยู่ — ต้องเปลี่ยนวันหรือเปลี่ยนคน</b><ul>'+
-        away.map(function(x){ return '<li>'+h(x.w.name)+' · '+h(A.dMid(x.w.date))+' คาบ '+h(x.w.per)+' · <a href="#packet/'+encodeURIComponent(x.e.me_id)+'/'+encodeURIComponent(A.partnerKey(x.e))+'">เปิดรายการ</a></li>'; }).join('')+'</ul></div></div>';
+      out+='<div class="banner bad">'+icon('warn')+'<div><b>มี '+away.length+' รายการที่นัดสอนตรงวันลาหรือวันหยุด — ต้องเปลี่ยนวัน เปลี่ยนคน หรือยกเลิก</b><ul>'+
+        away.map(function(x){ return '<li>'+h(x.w.name)+' · '+h(A.dMid(x.w.date))+' คาบ '+h(x.w.per)+(x.w.holiday?' ('+h(x.w.holiday)+')':' (ลา)')+' · <a href="'+A.packetHref(x.e)+'">เปิดรายการ</a>'+
+          (A.canEdit(x.e)?' · <button class="linkbtn" data-act="editEntry" data-id="'+h(x.e.id)+'">แก้ไข</button>':'')+'</li>'; }).join('')+'</ul></div></div>';
     }
     var unc=opt.futureOnly?a.uncovered.filter(function(u){ return u.date>=today; }):a.uncovered;
     if(opt.skip) unc=unc.filter(function(u){ return !opt.skip(u); });
     if(unc.length){
       out+='<div class="banner warn">'+icon('warn')+'<div><b>มี '+unc.length+' คาบที่ลาแล้วยังไม่มีคนสอนแทน</b><ul>'+
-        unc.slice(0,8).map(function(u){ return '<li>'+h(A.tName(u.teacher_id))+' · '+h(A.dMid(u.date))+' คาบ '+h(u.period)+
-          (u.subject?' · '+h(u.subject)+' '+h(A.cls(u.group)):'')+(u.cancelled?' <span class="muted">(ยกเลิกไป '+u.cancelled+' รายการ)</span>':'')+'</li>'; }).join('')+
+        unc.slice(0,8).map(function(u){ return '<li><a href="#pick/'+h(u.date)+'/'+h(u.period)+'" data-act="findFor" data-tid="'+h(u.teacher_id)+'" title="หาคนแทนคาบนี้">'+h(A.tName(u.teacher_id))+' · '+h(A.dMid(u.date))+' คาบ '+h(u.period)+
+          (u.subject?' · '+h(u.subject)+' '+h(A.cls(u.group)):'')+'</a>'+(u.cancelled?' <span class="muted">(ยกเลิกไป '+u.cancelled+' รายการ)</span>':'')+'</li>'; }).join('')+
         (unc.length>8?'<li class="muted">… และอีก '+(unc.length-8)+' คาบ</li>':'')+'</ul></div></div>';
     }
     return out;
@@ -500,16 +511,45 @@
       view.hidden=false; form.hidden=true; view.classList.remove('bleed');
       view.innerHTML='<div class="banner bad">'+icon('warn')+'<div><b>หน้านี้แสดงผลไม่สำเร็จ</b><p>'+S.esc(err&&err.message||err)+'</p><p class="muted">ข้อมูลของคุณไม่ถูกแก้ไข — ลองกลับไปหน้าแผน หรือโหลดหน้าใหม่</p></div></div>';
     }
+    A.beEcho();
   };
   // independently scrolling panes (data-scroll-key) keep their position across a re-render
+  /* every render rebuilds the page, so a keyboard user would be thrown back to the top after each choice:
+     describe the focused control by what stays the same, and focus its new copy */
+  function focusMark(){
+    var el=document.activeElement; if(!el || el===document.body || !el.closest('.view')) return null;
+    var sel=el.tagName.toLowerCase();
+    [].forEach.call(el.attributes, function(a){ if(a.name==='id' || a.name==='name' || a.name==='href' || a.name.indexOf('data-')===0 || (a.name==='value' && el.type==='radio')) sel+='['+a.name+'="'+a.value.replace(/["\\]/g,'\\$&')+'"]'; });
+    return {sel:sel, i:[].indexOf.call(document.querySelectorAll(sel), el)};
+  }
+  function focusBack(m){
+    if(!m || document.activeElement!==document.body) return;
+    var all=document.querySelectorAll(m.sel), el=all[m.i]||all[0]||document.getElementById('view');   // gone (filtered out): stay in the page
+    el.focus({preventScroll:true});
+  }
+  // date boxes show whatever calendar the Mac uses; say the date in พ.ศ. beside each one
+  A.beEcho=function(root){
+    (root||document).querySelectorAll('input[type=date]').forEach(function(el){
+      var s=el.nextElementSibling;
+      if(!s || !s.classList.contains('be-echo')){ s=document.createElement('small'); s.className='be-echo'; el.after(s); }
+      s.textContent=el.value?A.dMid(el.value):'';
+    });
+  };
+  document.addEventListener('input', function(ev){ if(ev.target.type==='date') A.beEcho(ev.target.parentNode); });
   A.rerender=function(keepScroll){
-    var y=window.scrollY, panes={};
+    var y=window.scrollY, panes={}, mark=focusMark();
     document.querySelectorAll('[data-scroll-key]').forEach(function(el){ panes[el.getAttribute('data-scroll-key')]=el.scrollTop; });
     A.render();
     if(keepScroll!==false){ window.scrollTo(0,y);
       document.querySelectorAll('[data-scroll-key]').forEach(function(el){ var k=el.getAttribute('data-scroll-key'); if(panes[k]!=null) el.scrollTop=panes[k]; }); }
+    focusBack(mark);
   };
-  window.addEventListener('hashchange', function(){ A.render(); window.scrollTo(0,0); });
+  // A.showAt = id of the block to bring into view on the page being opened
+  window.addEventListener('hashchange', function(){
+    A.render(); window.scrollTo(0,0);
+    var el=A.showAt && document.getElementById(A.showAt); A.showAt=null;
+    if(el) el.scrollIntoView({block:'nearest'});
+  });
   document.addEventListener('click', function(ev){
     var el=ev.target.closest('[data-act]'); if(!el) return;
     var fn=A.acts[el.getAttribute('data-act')]; if(fn){ fn(el, ev); }

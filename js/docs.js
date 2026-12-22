@@ -162,7 +162,7 @@
   }
   function refresh(){
     $('formAudit').innerHTML=A.auditHTML({collisionsOnly:true});
-    $('formWho').innerHTML=A.whoButton(fm.tid,'fmPick','ผู้ขอ');
+    $('formWho').innerHTML=A.whoButton(fm.tid,'fmPick','ผู้ขอ'); A.beEcho($('fmTab1'));
     var rounds=A.myRounds(fm.tid);
     $('formRoundWrap').innerHTML=rounds.length?'<select class="sel" data-chg="fmRound" aria-label="รอบการลา"><option value="">เลือกช่วงจากรอบการลา…</option>'+
       rounds.map(function(r){ return '<option value="'+h(r.id)+'">รอบ '+h(A.roundSpan(r))+(r.note?' · '+h(r.note):'')+'</option>'; }).join('')+'</select>':'';

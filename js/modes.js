@@ -422,7 +422,8 @@
     S.ensureSemesterDerived(sem, S.STORE.data.settings);
     const engine = S.engineForActive();
     if (!engine) return null;
-    return new ModeEngine(engine, {...options, meta: sem.meta, leaves: sem.leaves});
+    return new ModeEngine(engine, {...options, meta: sem.meta, leaves: sem.leaves,
+      skipDates: [...(options.skipDates || []), ...S.holidaysOf().map(x => x.date)]});
   }
 
   // Rebuild from the active semester at commit time so changes since preview are checked.

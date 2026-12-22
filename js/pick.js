@@ -20,10 +20,11 @@
   // an entry of another teacher switches ผู้ลา for the edit only
   A.restoreMe=function(){ if(from && from.me){ ui.meId=from.me.meId; ui.roundId=from.me.roundId; ui.date=from.me.date; } from=null; };
   // after saving, or on "กลับ": an edit goes back to where it was opened. e = the saved entry
-  A.leavePick=function(edit, e){
+  A.leavePick=function(edit, e, date){
     var to=(edit && from)?from.hash:'#plan';
     if(e && to.indexOf('#packet/')===0) to=A.packetHref(e);   // that page is named after the partner
     pk.slot=''; if(edit) A.restoreMe();
+    if(to==='#plan' && (e||date)) A.showAt='day-'+(e?e.date_absent:date);   // back to the day being arranged, not the top
     A.go(to);
   };
   A.acts.editBack=function(){ A.leavePick(true); };
@@ -35,9 +36,11 @@
   // the absent teacher cannot teach a make-up while away: any leave day counts, not only the day being arranged.
   // Without a leave round for the day being arranged, that whole day counts as away.
   function awayAt(i, c, ctx){ return S.onLeave(ctx.me, i.giveback, c.per2) || (i.clash && !S.leaveRoundFor(ctx.me, i.giveback)); }
+  // why a give-back date is impossible for this pair, or ''
+  function closedAt(i, c, ctx){ var hol=S.holidayOn(i.giveback); return hol?'วันหยุด · '+hol.name:(awayAt(i, c, ctx)?'ตรงกับวันลา':''); }
   function allowed(c, ctx){
     if(S.onLeave(c.Yid, ctx.date, ctx.per)) return [];   // the covering teacher is away too
-    return c.available_offsets.filter(function(off){ var i=c.offset_info[off]; return !i.blocked && inSem(i.giveback) && !awayAt(i, c, ctx); });
+    return c.available_offsets.filter(function(off){ var i=c.offset_info[off]; return !i.blocked && inSem(i.giveback) && !closedAt(i, c, ctx); });
   }
   // a give-back outside the semester's own dates is not a real option
   function inSem(iso){ var m=(A.sem()||{}).meta||{}; return !(m.startDate && iso<m.startDate) && !(m.endDate && iso>m.endDate); }
@@ -213,17 +216,24 @@
   }
   // the give-back week selector: one hairline strip, the chosen week filled
   function weekChips(c, ctx){
-    var out='';
-    for(var off=-S.WEEK_SPAN; off<=S.WEEK_SPAN; off++){
-      var i=c.offset_info[off]; if(!i || !inSem(i.giveback)) continue;
-      var ok=c._allowed.indexOf(off)>=0, why=i.blocked?(i.hold==='soft'?'มีข้อเสนออื่นจองไว้':'ติดคิวที่อนุมัติแล้ว'):(awayAt(i, c, ctx)?'ตรงกับวันลา':'');
+    var out='', offs=[], today=S.todayISO();
+    for(var o=-S.WEEK_SPAN; o<=S.WEEK_SPAN; o++) if(c.offset_info[o] && inSem(c.offset_info[o].giveback)) offs.push(o);
+    // weeks already gone are folded away, except the chosen one, and unless there is nothing else
+    var gone=offs.filter(function(o){ return c.offset_info[o].giveback<today && o!==c._off; });
+    if(gone.length===offs.length || gone.length+1===offs.length && c._gb<today) gone=[];
+    offs.forEach(function(off){
+      if(!pk.past && gone.indexOf(off)>=0) return;
+      var i=c.offset_info[off];
+      var ok=c._allowed.indexOf(off)>=0, why=i.blocked?(i.hold==='soft'?'มีข้อเสนออื่นจองไว้':'ติดคิวที่อนุมัติแล้ว'):closedAt(i, c, ctx);
       var tight=ok && c._ev && c._ev[off].score<c._base[off].score, drop=tight?(c._base[off].score-c._ev[off].score):0;
       if(tight) why='วันนั้นมีคาบแลกมาลงแล้ว คะแนนลดลง '+drop;
       var sc=ok && c._ev ? '<span class="wk-sc">คะแนน '+c._ev[off].score+'</span>' : '';
       out+='<button class="wk-btn'+(off===c._off?' on':'')+(tight?' tight':'')+'" data-act="wkPick" data-key="'+h(ckey(c))+'" data-off="'+off+'"'+(ok?'':' disabled')+
         (off===c._off?' aria-pressed="true"':'')+(why?' title="'+h(why)+'"':'')+'><span class="wk-date">'+h(A.dShort(i.giveback))+'</span><span class="wk-rel">'+h(ok?(wkLabel(off)+(tight?' · แน่นขึ้น':'')):why)+'</span>'+sc+'</button>';
-    }
-    return out;
+    });
+    return '<div class="wk-strip">'+out+'</div>'+
+      (gone.length?'<button class="btn btn-sm btn-ghost wk-past" data-act="wkPast" aria-expanded="'+!!pk.past+'">'+(pk.past?'ซ่อนสัปดาห์ที่ผ่านมาแล้ว':'แสดงสัปดาห์ที่ผ่านมาแล้ว ('+gone.length+')')+'</button>':'')+
+      (S.holidaysOf().length?'':'<p class="hint">ยังไม่ได้ใส่วันหยุดของภาคเรียนนี้ ตรวจเองก่อนว่าวันคืนไม่ตรงวันหยุด — <a href="#data/hol">ใส่วันหยุด</a></p>');
   }
   // one table for the load impact: both teachers, the two days, and the scored / shown week
   function impactTable(c, ctx){
@@ -264,7 +274,7 @@
   function swapDetail(c, ctx){
     var lines=A.entryLines(swapEntry(c, ctx, false)), cv=caveats(c, ctx), raw=c.seq_row||{};
     return {body:detHead(c.Yname, c.Yid, c._dyn.yWeek, c.SCORE)+
-      '<section class="insp-sec"><h3>วันสอนคืน <span>วัน'+h(c.day2)+' คาบ '+h(c.per2)+'</span></h3><div class="wk-strip">'+weekChips(c, ctx)+'</div></section>'+
+      '<section class="insp-sec"><h3>วันสอนคืน <span>วัน'+h(c.day2)+' คาบ '+h(c.per2)+'</span></h3>'+weekChips(c, ctx)+'</section>'+
       '<section class="insp-sec"><h3>สิ่งที่จะเปลี่ยน</h3>'+changeList(lines)+'</section>'+
       '<section class="insp-sec"><h3>ผลกระทบภาระสอน</h3>'+impactTable(c, ctx)+'</section>'+
       '<section class="insp-sec"><h3>ข้อควรรู้ก่อนตกลง</h3>'+cavList(cv)+'</section>'+
@@ -315,7 +325,7 @@
       A.ensureContext();
       var taken=A.entryAt(ui.meId, date, per).entry, slot=[ui.meId, date, per, args[2]||'', taken?taken.id:''].join('|');
       pk.fresh=pk.slot!==slot;
-      if(pk.fresh){ pk.slot=slot; pk.sel=null; pk.chosen={}; pk.q=''; pk.sort='rank'; pk.mode=(args[2]==='sub' || (taken && S.isSubOnly(taken)))?'sub':'swap';
+      if(pk.fresh){ pk.slot=slot; pk.sel=null; pk.chosen={}; pk.past=false; pk.q=''; pk.sort='rank'; pk.mode=(args[2]==='sub' || (taken && S.isSubOnly(taken)))?'sub':'swap';
         if(taken && !S.isSubOnly(taken)) pk.chosen[savedKey(taken)]=savedWeek(taken);
         if(taken && pk.mode==='sub') pk.dept='all'; }   // a filter must not hide the saved teacher
       // first choice shown: the saved one when it is in the list, else the top of the list
@@ -327,6 +337,9 @@
       if(res.valid!=='VALID')
         return '<a class="backlink" href="#plan">'+icon('back')+'กลับไปแผน</a><header class="page-head"><div><h1>หาคนแทน</h1><p>'+h(A.dLong(date))+' · คาบ '+h(per)+'</p></div></header>'+
           '<div class="banner warn">'+icon('warn')+'<div><b>คาบนี้หาคนแทนด้วยโปรแกรมไม่ได้</b><p>'+h(res.message||'ไม่ใช่คาบสอนที่แลกได้')+'</p></div></div>';
+      var hol=S.holidayOn(date);
+      if(hol) return '<a class="backlink" href="#plan">'+icon('back')+'กลับไปแผน</a><header class="page-head"><div><h1>หาคนแทน</h1><p>'+h(A.dLong(date))+' · คาบ '+h(per)+'</p></div></header>'+
+        '<div class="banner info"><div><b>วันนี้เป็นวันหยุด: '+h(hol.name)+'</b><p>ไม่มีการสอน จึงไม่ต้องหาคนแทน'+(taken?' — คาบนี้มีรายการจัดไว้แล้ว <a href="'+A.packetHref(taken)+'">เปิดเพื่อยกเลิก</a>':'')+' · <a href="#data/hol">แก้รายการวันหยุด</a></p></div></div>';
       A.bleed=true;
       var src=res.source;
       var ctx=cur={me:me, meName:meName, meShort:A.short(meName), date:date, day:day, per:String(per), src:src, G:res.G, taken:taken, list:[], subs:[],
@@ -391,7 +404,7 @@
       }
       var spec='<span class="slot-spec"><span class="mono">'+h(A.dMid(date))+' · คาบ '+h(A.pad2(per))+'</span><span><strong>'+h(src.subject||'—')+'</strong> '+h(A.cls(src.group))+'</span><span>ห้อง '+h(src.room||'—')+'</span></span>';
       var count='<span class="pick-count">'+(pk.mode==='swap'
-        ? 'พบ <b class="mono">'+n+'</b> ตัวเลือก · ทุกคนสอน '+h(A.cls(res.G))+' และว่างตรงกันทั้งสองคาบ'+(hidden?' · ซ่อน '+hidden+' ที่ติดวันลาหรือไม่มีวันคืนที่ใช้ได้':'')
+        ? 'พบ <b class="mono">'+n+'</b> ตัวเลือก · ทุกคนสอน '+h(A.cls(res.G))+' และว่างตรงกันทั้งสองคาบ'+(hidden?' · ซ่อน '+hidden+' ที่ติดวันลา วันหยุด หรือไม่มีวันคืนที่ใช้ได้':'')
         : 'พบ <b class="mono">'+n+'</b> คนที่ว่างคาบนี้ · ไม่ต้องมีคาบแลกคืน')+'</span>';
       var opts=pk.mode==='swap'?'<details class="opts"><summary>'+icon('edit')+'ตัวเลือกขั้นสูง</summary><div class="opts-pop">'+
         '<label class="fld"><span>ให้เสนอวันสอนคืนไปทาง</span><select class="sel" data-chg="pkPref">'+['อนาคต','อดีต','ใกล้ที่สุด'].map(function(p){ return '<option'+(p===ui.pref?' selected':'')+'>'+p+'</option>'; }).join('')+'</select></label>'+
@@ -436,6 +449,7 @@
   A.acts.candSel=function(el){ var k=el.getAttribute('data-key'); if(k===pk.sel) return; pk.sel=k; var y=document.querySelector('.insp-scroll'); if(y) y.scrollTop=0; A.rerender(); focusSel(); };
   A.acts.detClose=function(){ pk.sel=null; document.body.classList.remove('det-open'); A.rerender(); };
   A.acts.wkPick=function(el){ pk.chosen[el.getAttribute('data-key')]=+el.getAttribute('data-off'); A.rerender(); };
+  A.acts.wkPast=function(){ pk.past=!pk.past; A.rerender(); };
   A.chgs.pkMode=function(el){ pk.mode=el.value; pk.sel=null; pk.sort='rank'; A.rerender(); };
   A.chgs.pkSort=function(el){ pk.sort=el.value; A.rerender(); };
   A.chgs.pkDept=function(el){ pk.dept=el.value; pk.sel=null; A.rerender(); };

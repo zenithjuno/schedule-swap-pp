@@ -106,7 +106,7 @@
       var head=back+'<header class="page-head"><div><h1>จัดคนสอนแทนทั้งวัน <span class="h1-sub">'+h(A.dLong(date))+'</span></h1>'+
         '<p>ผู้ลา '+h(meName)+' · เลือกครูสอนแทนทีละคาบ แล้วบันทึกครั้งเดียว — ครูสอนแทนไม่ต้องรับคาบคืน</p></div></header>';
       if(!plan.slots && plan.code)
-        return head+'<div class="banner warn">'+icon('warn')+'<div><b>จัดวันนี้ไม่ได้</b><p>'+h(plan.code==='date-excluded'?'วันนี้เป็นวันงดกิจกรรม':plan.code==='invalid-absence'?'วันที่อยู่นอกภาคเรียน หรือไม่ใช่วันจันทร์–ศุกร์':plan.code)+'</p></div></div>';
+        return head+'<div class="banner warn">'+icon('warn')+'<div><b>จัดวันนี้ไม่ได้</b><p>'+h(plan.code==='date-excluded'?'วันนี้เป็นวันหยุดหรือวันงดสอน ไม่ต้องหาคนแทน':plan.code==='invalid-absence'?'วันที่อยู่นอกภาคเรียน หรือไม่ใช่วันจันทร์–ศุกร์':plan.code)+'</p></div></div>';
       var shown=plan.slots.filter(function(s){ return s.requested || s.state==='covered'; });
       var open=shown.filter(function(s){ return s.state==='uncovered' || s.state==='assigned'; });
       var nPick=plan.entries.length, ro=A.readOnly();
