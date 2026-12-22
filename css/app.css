@@ -743,7 +743,9 @@ body.printing .tt-foot li{break-inside:avoid}
 .my-chk{display:inline-flex;align-items:center;gap:0.4375rem;font-size:0.875rem;color:var(--ink-2);cursor:pointer}
 .my-chk input{width:1.0625rem;height:1.0625rem;accent-color:var(--accent)}
 .my-wrap{overflow:hidden}
-.my-phone canvas{display:block;width:21rem;max-width:100%;height:auto;margin:0 auto;border-radius:1.5rem}
+.my-phone{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:1.5rem 2.5rem}
+.my-phone img{display:block;width:23rem;max-width:100%;height:auto}
+.my-how{flex:0 1 24rem;font-size:1rem;line-height:1.6} .my-how h2{font-size:1.125rem;margin-bottom:.5rem} .my-how ol{padding-left:1.4rem;margin-bottom:.75rem} .my-how li{list-style:decimal;margin-bottom:.375rem} .my-how p{color:var(--ink-2)}
 .my-sheet{--pi:#17202b;--ps:#4f5b68;--pr:#c5ccd4;width:297mm;height:210mm;margin:0 auto;padding:10mm 11mm 9mm;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:var(--pi);font-family:var(--paper-font);line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .my-head{display:flex;justify-content:space-between;align-items:flex-end;gap:8mm;margin-bottom:5mm}
 .my-head h2{font-size:25pt;line-height:1.15;font-weight:700;letter-spacing:0}

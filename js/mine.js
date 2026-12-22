@@ -129,41 +129,61 @@
       '<div class="my-grid" style="grid-template-columns:20mm '+cols.join(' ')+'">'+g+'</div><footer class="my-foot">'+foot+'<div class="sum">'+sum+'</div></footer></section>';
   }
 
-  /* ───────── phone wallpaper (1170 × 2532, the top third left clear for the clock) ───────── */
-  var SHORT=[[/^คุณธรรม/,'คุณธรรมฯ'],[/สาธารณประโยชน์/,'สาธาฯ'],[/^ประชุม/,'ประชุม'],[/^ชุมนุม/,'ชุมนุม'],[/^ลูกเสือ/,'ลูกเสือฯ'],[/ทักษะชีวิต/,'ทักษะชีวิต'],[/^ปฏิบัติ/,'หน้าที่ฯ']];
-  function shortAct(n){ for(var i=0;i<SHORT.length;i++) if(SHORT[i][0].test(n)) return SHORT[i][1]; return n; }
+  /* ───────── phone wallpaper (1170 × 2532): days down, periods across, like the A4 sheet ─────────
+     The dark ground runs to every edge so the phone's white clock and battery stay readable. The top third
+     is left clear for the clock, the bottom for the lock-screen buttons, and nothing sits within 54px of the
+     sides, so a taller (9:21) or shorter (9:16) screen can crop the picture without cutting the table. */
+  var SHORT=[[/^คุณธรรม/,'คุณธรรม\nจริยธรรม'],[/สาธารณประโยชน์/,'สาธารณ\nประโยชน์'],[/^ประชุม/,'ประชุม'],[/^ชุมนุม/,'ชุมนุม'],[/^ลูกเสือ/,'ลูกเสือ'],[/ทักษะชีวิต/,'ทักษะ\nชีวิต'],[/^ปฏิบัติ/,'ปฏิบัติ\nหน้าที่']];
+  function fold(t, max){   // break long Thai text between words, a few letters per line
+    if(!(window.Intl && Intl.Segmenter)) return [t];
+    var out=['']; Array.from(new Intl.Segmenter('th',{granularity:'word'}).segment(t)).forEach(function(s){
+      if(out[out.length-1] && (out[out.length-1]+s.segment).length>8 && s.segment.trim()) out.push(''); out[out.length-1]+=s.segment; });
+    out=out.map(function(s){ return s.trim(); }); return out.length>max?out.slice(0,max-1).concat(out[max-1]+'…'):out;
+  }
+  function shortAct(n){ for(var i=0;i<SHORT.length;i++) if(SHORT[i][0].test(n)) return SHORT[i][1].split('\n'); return fold(n,4); }
+  // rooms are numbers; a named place (a field, a building) goes without "ห้อง" and may take two lines
+  function phoneRoom(r, wide){ return !r?[]:/\d/.test(r)?['ห้อง '+r]:wide?[r]:fold(r,2); }
+  // one class per line; a whole grade together ("5 รวม 14 ห้อง") → ม.5 / 14 ห้อง
+  function phoneClass(g){ var t=classText(g), r=/^(.+) รวม (\d+ ห้อง)$/.exec(t); return r?['ม.'+r[1], r[2]]:t.split(', '); }
   function drawPhone(cv, m, o){
-    cv.width=1170; cv.height=2532; var c=cv.getContext('2d'), F='"TH Sarabun New","Thonburi",sans-serif';
-    function text(t,x,y,sz,col,al,bold,max){ c.fillStyle=col; c.textAlign=al||'left'; c.textBaseline='alphabetic';
-      do{ c.font=(bold?'700 ':'400 ')+sz+'px '+F; sz-=2; }while(max && sz>20 && c.measureText(t).width>max); c.fillText(t,x,y); }
-    function rect(x,y,w,hh,fill,stroke,dash){ c.beginPath(); if(c.roundRect) c.roundRect(x,y,w,hh,15); else c.rect(x,y,w,hh);
-      if(fill){ c.fillStyle=fill; c.fill(); } if(stroke){ c.lineWidth=4; c.strokeStyle=stroke; c.setLineDash(dash?[14,10]:[]); c.stroke(); c.setLineDash([]); } }
+    cv.width=1170; cv.height=2532; var c=cv.getContext('2d'), F='"TH Sarabun New","Thonburi",sans-serif', INK='#ffffff', SOFT='#c3cfdd', LINE='#7f91a8';
+    function rect(x,y,w,hh,fill,stroke,dash,r){ c.beginPath(); if(c.roundRect) c.roundRect(x,y,w,hh,r||14); else c.rect(x,y,w,hh);
+      if(fill){ c.fillStyle=fill; c.fill(); } if(stroke){ c.lineWidth=dash===undefined?3:6; c.strokeStyle=stroke; c.setLineDash(dash?[16,11]:[]); c.stroke(); c.setLineDash([]); } }
+    function font(sz,bold){ c.font=(bold?'700 ':'400 ')+sz+'px '+F; }
+    function text(t,x,y,sz,col,al,bold){ font(sz,bold); c.fillStyle=col; c.textAlign=al||'center'; c.textBaseline='alphabetic'; c.fillText(t,x,y); }
+    // lines = [[text, size, colour, bold]], centred both ways in the box; each line shrinks only as far as its width needs
+    function stack(lines,x,y,w,hh,pad){
+      var a=lines.filter(function(l){ return l[0]; }).map(function(l){ var sz=l[1]; font(sz,l[3]); while(sz>20 && c.measureText(l[0]).width>w-(pad||16)){ sz-=1; font(sz,l[3]); } return [l[0],sz,l[2],l[3]]; });
+      var tot=a.reduce(function(s,l){ return s+l[1]; },0), lead=Math.min(1.1, (hh-20)/tot), yy=y+(hh-tot*lead)/2;
+      a.forEach(function(l){ text(l[0], x+w/2, yy+l[1]*(.24+lead/2), l[1], l[2], 'center', l[3]); yy+=l[1]*lead; });
+    }
     c.fillStyle='#101c2c'; c.fillRect(0,0,1170,2532);
-    var X0=150, W=188, GAP=9, TOP=880, H=m.last===9?148:168, LH=m.lunch?64:H, y=[], p, yy=TOP;
-    for(p=1;p<=m.last;p++){ y[p]=yy; yy+=(p===m.lunch?LH:H)+GAP; }
-    if(o.week) text('สัปดาห์ '+A.span(o.week, S.ttAddDays(o.week,4)), 1126, TOP-(m.draft?150:100), 42, '#b9c6d6', 'right');
-    if(m.draft) text('ร่าง: มีข้อเสนอที่ยังไม่อนุมัติ', 1126, TOP-96, 38, '#f7c98a', 'right', true);
-    for(p=1;p<=m.last;p++){
-      if(p===m.lunch){ text('พักกลางวัน', X0+(5*W+4*GAP)/2, y[p]+44, 36, '#b9c6d6', 'center'); continue; }
-      text(String(p), X0-20, y[p]+52, 48, '#ffffff', 'right', true); text(BELL[p].split('–')[0], X0-20, y[p]+96, 38, '#b9c6d6', 'right');
+    var L=54, R=1116, DAY=86, GAP=7, LW=42, TOP=968, H=230, cols=[], x=L+DAY+GAP, n=m.lunch?m.last-1:m.last, p;
+    var W=(R-x-(m.lunch?LW+GAP:0)-(n-1)*GAP)/n;
+    for(p=1;p<=m.last;p++){ var w=p===m.lunch?LW:W; cols[p]=[x,w]; x+=w+GAP; }
+    if(o.week) text('สัปดาห์ '+A.span(o.week, S.ttAddDays(o.week,4)), L, TOP-138, 54, INK, 'left', true);
+    if(m.draft) text('ร่าง ยังไม่อนุมัติครบ', R, TOP-138, 46, '#f7c98a', 'right', true);
+    for(p=1;p<=m.last;p++) if(p!==m.lunch){
+      text(String(p), cols[p][0]+W/2, TOP-62, 58, INK, 'center', true); text(BELL[p].split('–')[0], cols[p][0]+W/2, TOP-18, 44, SOFT, 'center');
     }
     m.days.forEach(function(d,i){
-      var x=X0+i*(W+GAP);
-      text({'จันทร์':'จ.','อังคาร':'อ.','พุธ':'พ.','พฤหัสฯ':'พฤ.','ศุกร์':'ศ.'}[d.name], x+W/2, TOP-28, 52, '#ffffff', 'center', true);
-      if(d.holiday){ rect(x+2,y[1],W-4,yy-GAP-y[1],'#101c2c','#6d7f95'); text('วันหยุด', x+W/2, y[3], 42, '#dbe4ee', 'center', true, W-20); return; }
+      var y=TOP+i*(H+GAP), dt=d.date?A.dShort(d.date).replace(/^\S+\s+/,''):'';
+      stack([[{'จันทร์':'จ.','อังคาร':'อ.','พุธ':'พ.','พฤหัสฯ':'พฤ.','ศุกร์':'ศ.'}[d.name],70,INK,true],[dt,42,SOFT]], L, y, DAY, H, 1);
+      if(d.holiday){ rect(cols[1][0]+2,y+2,R-cols[1][0]-4,H-4,'',LINE); stack([['วันหยุด',64,INK,true],[d.holiday,50,SOFT]], cols[1][0], y, R-cols[1][0], H); return; }
       d.cells.forEach(function(q){
-        var e=q.p+q.n-1, hh=y[e]+(e===m.lunch?LH:H)-y[q.p], mid=y[q.p]+hh/2;
-        if(q.type==='free'){ rect(x,y[q.p],W,hh,'#1a2a3e'); return; }
-        if(q.type==='lunch'){ text('พัก', x+W/2, mid+12, 36, '#b9c6d6', 'center'); return; }
-        if(q.type==='clash'){ rect(x+2,y[q.p]+2,W-4,hh-4,'','#ff8f7a'); text('สอนซ้อน', x+W/2, mid+12, 42, '#ff8f7a', 'center', true, W-20); return; }
-        if(q.type==='act'){ rect(x+2,y[q.p]+2,W-4,hh-4,'','#6d7f95'); text(shortAct(q.name), x+W/2, mid+13, 42, '#dbe4ee', 'center', true, W-20); return; }
-        var cl=classText(q.lesson.group);
-        if(q.type==='out'){ rect(x+2,y[q.p]+2,W-4,hh-4,'','#6d7f95',true); text(cl, x+W/2, mid-4, 44, '#8fa0b5', 'center', false, W-20); text(q.flag==='ย้ายออก'?'ย้ายออก':'มีคนแทน', x+W/2, mid+42, 36, '#dbe4ee', 'center', false, W-16); return; }
-        var k=colorOf(m, q.lesson.group); rect(x,y[q.p],W,hh,k[0]);
-        if(q.type==='in') rect(x+3,y[q.p]+3,W-6,hh-6,'','#ffffff',q.draft);
-        text(cl, x+W/2, mid+2, 66, k[1], 'center', true, W-24); text(q.type==='in'?q.flag:(courseType(q.lesson.subject)||q.lesson.subject), x+W/2, mid+46, 38, k[1], 'center', false, W-24);
+        var e=cols[q.p+q.n-1], X=cols[q.p][0], w=e[0]+e[1]-X;
+        if(q.type==='free'){ rect(X,y,w,H,'#1a2a3e'); return; }
+        if(q.type==='lunch'){ stack([['พัก',46,SOFT]], X,y,w,H); return; }
+        if(q.type==='clash'){ rect(X+3,y+3,w-6,H-6,'','#ff8f7a',false); stack([['สอน',50,'#ff8f7a',true],['ซ้อน',50,'#ff8f7a',true]], X,y,w,H,26); return; }
+        if(q.type==='act'){ rect(X+2,y+2,w-4,H-4,'',LINE); stack((q.n>1?[q.name]:shortAct(q.name)).map(function(t){ return [t,50,INK,true]; }), X,y,w,H,20); return; }
+        var cl=phoneClass(q.lesson.group), big=cl.length>1?60:84;
+        if(q.type==='out'){ rect(X+3,y+3,w-6,H-6,'',LINE,true); stack(cl.map(function(t){ return [t,60,'#a3b2c5']; }).concat([[q.flag==='ย้ายออก'?'ย้ายออก':'มีคนแทน',46,INK,true]]), X,y,w,H,26); return; }
+        var k=colorOf(m, q.lesson.group); rect(X,y,w,H,k[0]);
+        if(q.type==='in') rect(X+4,y+4,w-8,H-8,'',k[1],q.draft);
+        stack(cl.map(function(t){ return [t,big,k[1],true]; }).concat([[q.type==='in'?q.flag:courseType(q.lesson.subject)||q.lesson.subject,48,k[1],q.type==='in']].concat(phoneRoom(q.lesson.room, q.n>1).map(function(t){ return [t,46,k[1]]; }))), X,y,w,H,q.type==='in'?28:14);
       });
     });
+    if(m.lunch){ var lx=cols[m.lunch][0], all=5*H+4*GAP; rect(lx,TOP,LW,all,'#1a2a3e'); c.save(); c.translate(lx+LW/2, TOP+all/2); c.rotate(Math.PI/2); text('พักกลางวัน', 0, 12, 44, SOFT); c.restore(); }
   }
   my.drawPhone=drawPhone;
 
@@ -183,6 +203,8 @@
     return {m:build(my.tid, wk, entries), o:{ink:my.style==='ink', week:wk, name:t?t.name:my.tid, dept:deptText(my.tid), term:sem.meta.label, asOf:String(sem.meta.importedAt||'').slice(0,10)}};
   }
   function fileName(o){ return ('ตารางสอน_'+S.stripTitle(o.name)+'_'+(o.week?S.fnTag(o.week):termText(o.term))).replace(/[\/\\\s]+/g,'-'); }
+  var TOUCH=!!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+  function canShare(){ try{ return !!(navigator.share && navigator.canShare && navigator.canShare({files:[new File(['x'],'x.png',{type:'image/png'})]})); }catch(_){ return false; } }
   function radio(name, val, cur, chg, label){ return '<label><input type="radio" name="'+name+'" value="'+val+'" data-chg="'+chg+'"'+(val===cur?' checked':'')+'><span>'+label+'</span></label>'; }
   A.pages.mine={
     nav:'timetable',
@@ -200,19 +222,21 @@
       return head+'<section class="my-ctl no-print"><div class="toolbar">'+A.whoButton(my.tid, 'myPick', 'ครู')+
           '<div class="seg" role="group" aria-label="ช่วงเวลา">'+radio('myM','term',my.mode,'myMode','ทั้งภาคเรียน')+radio('myM','week',my.mode,'myMode','เฉพาะสัปดาห์')+'</div>'+
           '<div class="seg" role="group" aria-label="รูปแบบ">'+radio('myS','color',my.style,'myStyle','A4 สี')+radio('myS','ink',my.style,'myStyle','A4 ประหยัดหมึก')+radio('myS','phone',my.style,'myStyle','จอมือถือ')+'</div>'+
-          '<span class="grow"></span>'+(phone?'<button class="btn btn-primary" data-act="myPng">'+icon('down')+'บันทึกรูป</button>':'<button class="btn btn-primary" data-act="print">'+icon('print')+'พิมพ์ / บันทึก PDF</button>')+'</div>'+
+          '<span class="grow"></span>'+(phone?(canShare()?'<button class="btn" data-act="myPng">'+icon('down')+'บันทึกไฟล์รูป</button><button class="btn btn-primary" data-act="myShare">'+(TOUCH?'บันทึกหรือแชร์รูป':'ส่งเข้ามือถือ')+'</button>':'<button class="btn btn-primary" data-act="myPng">'+icon('down')+'บันทึกรูป</button>'):'<button class="btn btn-primary" data-act="print">'+icon('print')+'พิมพ์ / บันทึก PDF</button>')+'</div>'+
         (my.mode==='week'?'<div class="toolbar"><button class="btn" data-act="myStep" data-d="-1"'+(i<=0?' disabled':'')+'>สัปดาห์ก่อน</button><select class="sel" data-chg="myWeek" aria-label="สัปดาห์">'+
             list.map(function(w){ return '<option value="'+w+'"'+(w===my.week?' selected':'')+'>'+h(A.span(w, S.ttAddDays(w,4)))+(ch[w]?' (มีการแลก)':'')+'</option>'; }).join('')+'</select>'+
             '<button class="btn" data-act="myStep" data-d="1"'+(i>=list.length-1?' disabled':'')+'>สัปดาห์ถัดไป</button>'+
             '<label class="my-chk"><input type="checkbox" data-chg="mySim"'+(my.sim?' checked':'')+'>รวมรายการที่ยังไม่อนุมัติ'+(nPend?' ('+nPend+')':'')+'</label></div>':'')+
         (cur.m.clash?'<div class="banner bad">'+icon('warn')+'<div><b>สัปดาห์นี้มีคาบสอนซ้อนกัน</b><p>แก้ในหน้า <a href="#list">รายการ</a> ก่อนพิมพ์ไปใช้</p></div></div>':'')+
-        '</section>'+(phone?'<div class="my-phone no-print"><canvas id="myCv" role="img" aria-label="ตัวอย่างภาพพื้นหลังมือถือ"></canvas></div><p class="print-only">แบบจอมือถือใช้ปุ่ม “บันทึกรูป” แทนการพิมพ์</p>':'<div class="my-wrap">'+sheetHTML(cur.m, cur.o)+'</div>');
+        '</section>'+(phone?'<div class="my-phone no-print"><img id="myImg" width="1170" height="2532" alt="ภาพพื้นหลังมือถือ ตารางสอน"><div class="my-how"><h2>ตั้งเป็นพื้นหลัง</h2><ol>'+(TOUCH?'<li>แตะ <b>บันทึกหรือแชร์รูป</b> แล้วเลือกบันทึกรูปภาพ หรือแตะรูปค้างไว้แล้วบันทึก</li>':canShare()?'<li>กด <b>ส่งเข้ามือถือ</b> แล้วเลือก AirDrop หรือแอปที่ใช้ส่งรูป</li>':'<li>กด <b>บันทึกรูป</b> แล้วส่งไฟล์เข้ามือถือ</li>')+'<li>เปิดรูปในแอปรูปภาพของมือถือ แล้วเลือกใช้เป็นภาพพื้นหลังหน้าจอล็อก</li><li>ถ้ามีขอบว่าง ให้ถ่างรูปจนเต็มจอ ตารางเว้นที่ให้นาฬิกาไว้แล้ว</li></ol><p>ใช้ไฟล์รูปจากปุ่มนี้ ไม่ต้องแคปหน้าจอ เพราะจะติดขอบขาวของหน้าเว็บไปด้วย</p></div></div><p class="print-only">แบบจอมือถือใช้ปุ่มบันทึกรูปแทนการพิมพ์</p>':'<div class="my-wrap">'+sheetHTML(cur.m, cur.o)+'</div>');
     },
     after:function(){
       fit();
-      var cv=document.getElementById('myCv'); if(!cv) return;
-      var cur=current(), draw=function(){ if(cv.isConnected) drawPhone(cv, cur.m, cur.o); };
-      draw();
+      var img=document.getElementById('myImg'); if(!img) return;
+      // an <img>, not a canvas: a phone can press and hold it to save; the blob is ready before the click, as sharing needs
+      var cur=current(), draw=function(){ if(!img.isConnected) return; var cv=document.createElement('canvas'); drawPhone(cv, cur.m, cur.o); img.src=cv.toDataURL('image/png');
+        cv.toBlob(function(b){ if(img.isConnected) my.file=b?{blob:b, name:fileName(cur.o)+'_มือถือ.png'}:null; }, 'image/png'); };
+      my.file=null; draw();
       if(document.fonts && document.fonts.load) Promise.all([document.fonts.load('48px "TH Sarabun New"','ก1'), document.fonts.load('700 48px "TH Sarabun New"','ก1')]).then(draw, draw);
     }
   };
@@ -222,9 +246,11 @@
 
   A.acts.myPick=function(){ A.pickTeacher(my.tid, function(id){ my.tid=id; remember(); A.rerender(false); }, {first:ui.meId?[ui.meId]:[], title:'พิมพ์ตารางของครู'}); };
   A.acts.myStep=function(el){ my.week=S.ttAddDays(my.week, 7*+el.getAttribute('data-d')); A.rerender(); };
-  A.acts.myPng=function(){
-    var cv=document.getElementById('myCv'), o=current().o; if(!cv) return;
-    cv.toBlob(function(b){ if(b) A.download(b, fileName(o)+'_มือถือ.png'); else A.toast('สร้างรูปไม่สำเร็จ ลองใหม่อีกครั้ง',{bad:true}); }, 'image/png');
+  function ready(){ if(!my.file) A.toast('รูปยังไม่พร้อม ลองกดอีกครั้ง',{bad:true}); return my.file; }
+  A.acts.myPng=function(){ var f=ready(); if(f) A.download(f.blob, f.name); };
+  A.acts.myShare=function(){
+    var f=ready(); if(!f) return;
+    navigator.share({files:[new File([f.blob], f.name, {type:'image/png'})]}).catch(function(e){ if(e && e.name!=='AbortError') A.toast('เปิดหน้าส่งรูปไม่ได้ ใช้ปุ่มบันทึกไฟล์รูปแทน',{bad:true}); });
   };
   A.chgs.myMode=function(el){ my.mode=el.value; A.rerender(); };
   A.chgs.myStyle=function(el){ my.style=el.value; remember(); A.rerender(); };

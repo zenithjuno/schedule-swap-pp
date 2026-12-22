@@ -27,8 +27,8 @@ Use line ranges below to read only the needed function instead of loading whole 
 ## `js/main.js` (69L)
 - `A.renderShell` (L8-L39), `A.scale` (L46-L46), `A.scaleIdx` (L47-L47), `A.applyScale` (L48-L52), `setScale` (L53-L57), `A.acts.uiSmaller` (L58-L58), `A.acts.uiBigger` (L59-L59)
 
-## `js/mine.js` (233L)
-- `remember` (L11-L11), `classText` (L21-L24), `courseType` (L26-L26), `activity` (L28-L33), `lesson` (L34-L34), `change` (L36-L44), `sameCell` (L45-L49), `build` (L51-L85), `colorOf` (L86-L86), `termText` (L90-L90), `deptText` (L91-L94), `bigClass` (L95-L95), `cellHTML` (L96-L109), `sheetHTML` (L110-L130), `shortAct` (L134-L134), `drawPhone` (L135-L167), `weeks` (L171-L175), `defaultWeek` (L176-L179), `current` (L180-L184), `fileName` (L185-L185), `radio` (L186-L186), `A.pages.mine` (L187-L218), `fit` (L220-L220), `A.acts.myPick` (L223-L223), `A.acts.myStep` (L224-L224), `A.acts.myPng` (L225-L228), `A.chgs.myMode` (L229-L229), `A.chgs.myStyle` (L230-L230), `A.chgs.myWeek` (L231-L231), `A.chgs.mySim` (L232-L232)
+## `js/mine.js` (259L)
+- `remember` (L11-L11), `classText` (L21-L24), `courseType` (L26-L26), `activity` (L28-L33), `lesson` (L34-L34), `change` (L36-L44), `sameCell` (L45-L49), `build` (L51-L85), `colorOf` (L86-L86), `termText` (L90-L90), `deptText` (L91-L94), `bigClass` (L95-L95), `cellHTML` (L96-L109), `sheetHTML` (L110-L130), `fold` (L137-L142), `shortAct` (L143-L143), `phoneRoom` (L145-L145), `phoneClass` (L147-L147), `drawPhone` (L148-L187), `weeks` (L191-L195), `defaultWeek` (L196-L199), `current` (L200-L204), `fileName` (L205-L205), `canShare` (L207-L207), `radio` (L208-L208), `A.pages.mine` (L209-L242), `fit` (L244-L244), `A.acts.myPick` (L247-L247), `A.acts.myStep` (L248-L248), `ready` (L249-L249), `A.acts.myPng` (L250-L250), `A.acts.myShare` (L251-L254), `A.chgs.myMode` (L255-L255), `A.chgs.myStyle` (L256-L256), `A.chgs.myWeek` (L257-L257), `A.chgs.mySim` (L258-L258)
 
 ## `js/modes.js` (500L)
 - `isoOK` (L8-L11), `dateOK` (L12-L14), `groupKey` (L15-L17), `groupsOf` (L18-L20), `groupMatches` (L21-L23), `groupOverlaps` (L24-L26), `error` (L27-L29), `lesson` (L30-L35), `proposal` (L36-L48), `ModeEngine` (L50-L417), `ModeEngine.constructor` (L51-L86), `ModeEngine.inSemester` (L88-L90), `ModeEngine.leaveAt` (L92-L94), `ModeEngine.groupBooked` (L96-L98), `ModeEngine.coverAt` (L101-L112), `ModeEngine.sourceAt` (L114-L116), `ModeEngine.findTargetSwaps` (L118-L188), `ModeEngine.planSubstitutes` (L190-L303), `ModeEngine.studentTimetable` (L305-L394), `ModeEngine.teacherPreview` (L396-L416), `activeModes` (L419-L427), `commit` (L430-L495)
@@ -60,7 +60,7 @@ Use line ranges below to read only the needed function instead of loading whole 
 ## `tests/leave-store.cjs` (40L)
 - `tab` (L5-L11), `row` (L12-L12), `day` (L17-L17)
 
-## `tests/mine.cjs` (56L)
+## `tests/mine.cjs` (65L)
 - `row` (L11-L11), `act` (L12-L12)
 
 ## `tests/modes.cjs` (178L)

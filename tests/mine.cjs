@@ -53,4 +53,13 @@ assert.equal(M.build('0001','2026-12-14',[swap,cover]).clash,true);
 const had=S.holidayOn; S.holidayOn=d=>d==='2026-12-14'?{date:d,name:'หยุดทดสอบ'}:null;
 m=M.build('0001','2026-12-14',[]); assert.equal(m.days[0].holiday,'หยุดทดสอบ'); assert.equal(m.nTeach,4); assert.equal(m.lunch,5);
 S.holidayOn=had;
+// phone wallpaper: days go down, periods go across, the ground covers the whole picture, the clock area stays empty
+const drawn=[], fills=[], g={measureText:s=>({width:String(s).length*parseInt(/(\d+)px/.exec(g.font)[1])*0.4}),fillText:(s,x,y)=>drawn.push({s:String(s),x,y}),fillRect:(...a)=>fills.push(a)};
+for(const k of ['beginPath','roundRect','rect','fill','stroke','setLineDash','save','restore','translate','rotate']) g[k]=()=>{};
+const cv={getContext:()=>g}; M.drawPhone(cv, M.build('0001','',[]), {week:''});
+const pos=s=>drawn.find(q=>q.s===s), days=['จ.','อ.','พ.','พฤ.','ศ.'].map(pos), pers=['1','2','3','4','6','7','8'].map(pos);
+assert.deepEqual(fills,[[0,0,1170,2532]]);
+days.forEach((d,i)=>{ assert.equal(d.x,days[0].x); if(i) assert.ok(d.y>days[i-1].y); });
+pers.forEach((d,i)=>{ assert.equal(d.y,pers[0].y); if(i) assert.ok(d.x>pers[i-1].x); });
+assert.ok(drawn.filter(q=>q.y>0 && q.s!=='พักกลางวัน').every(q=>q.y>820 && q.y<2200));
 console.log('mine: ok');
