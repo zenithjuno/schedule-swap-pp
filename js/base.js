@@ -105,6 +105,7 @@
   // the partner key used in routes: teacher id, or "~name" for an off-roster substitute
   A.partnerKey=function(e){ return e.y_id ? e.y_id : '~'+(e.y_name||''); };
   A.packetHref=function(e){ return '#packet/'+encodeURIComponent(e.me_id)+'/'+encodeURIComponent(A.partnerKey(e)); };
+  A.delBtn=function(e){ return A.canDelete(e)?'<button class="btn btn-sm btn-ghost" data-act="delEntry" data-id="'+h(e.id)+'" title="ลบรายการ" aria-label="ลบรายการ">'+icon('trash')+'</button>':''; };
   A.editBtn=function(e){ return A.canEdit(e)?'<button class="btn btn-sm" data-act="editEntry" data-id="'+h(e.id)+'" title="เปลี่ยนครู วันสอนคืน หรือแบบการแลก">'+icon('edit')+'แก้ไข</button>':''; };
   A.partnerLabel=function(e){ return e.y_name||e.y_id||'—'; };
 
@@ -226,13 +227,42 @@
     var r=STORE.save(); if(!r.ok){ f.e.status=old; STORE.data.approvedSinceBackup=n; return r; }
     return {ok:true, was:old};
   };
-  A.deleteEntry=function(id){
+  /* takes entries, and optionally the leave round they were made for, out of the semester in ONE save.
+     → {ok, undo()}; undo puts everything back where it was, unless its slots or dates were taken meanwhile */
+  A.removeEntries=function(ids, roundId){
     if(A.readOnly()) return {ok:false, error:S.readOnlyText()};
+    var sem=A.sem(), semId=STORE.data.activeSemester, log=sem.log, leaves=sem.leaves||[], out=[], round=null, ri=-1;
+    log.forEach(function(e, i){ if(ids.indexOf(e.id)>=0) out.push({e:e, i:i}); });
+    leaves.forEach(function(r, i){ if(roundId && r.id===roundId){ round=r; ri=i; } });
+    if(out.length!==ids.length || (roundId && !round)) return {ok:false, error:'ไม่พบรายการ — อาจถูกลบไปแล้ว'};
+    sem.log=log.filter(function(e){ return ids.indexOf(e.id)<0; });
+    sem.leaves=leaves.filter(function(r){ return r!==round; });
+    var r=STORE.save(); if(!r.ok){ sem.log=log; sem.leaves=leaves; return {ok:false, error:r.error}; }
+    return {ok:true, undo:function(){
+      if(A.readOnly()) return {ok:false, error:S.readOnlyText()};
+      if(STORE.data.activeSemester!==semId) return {ok:false, error:'เปลี่ยนภาคเรียนไปแล้ว'};
+      var sm=A.sem(), L=sm.log, V=sm.leaves||[], nl=L.slice(), nv=V.slice(), bad='';
+      out.forEach(function(x){
+        if(S.findLogEntry(x.e.id)) bad=bad||'รายการนี้กลับมาแล้ว';
+        else if(x.e.status!=='ยกเลิก') bad=bad||clashText(L, x.e, x.e.id);
+        nl.splice(Math.min(x.i, nl.length), 0, x.e); });
+      if(round){
+        (round.days||[]).forEach(function(d){ if(S.leaveRoundFor(round.teacherId, d.date)) bad=bad||'วันที่ '+A.dMid(d.date)+' อยู่ในรอบการลาอื่นแล้ว'; });
+        nv.splice(Math.min(ri, nv.length), 0, round);
+      }
+      if(bad) return {ok:false, error:bad};
+      sm.log=nl; sm.leaves=nv;
+      var u=STORE.save(); if(!u.ok){ sm.log=L; sm.leaves=V; return {ok:false, error:u.error}; }
+      return {ok:true};
+    }};
+  };
+  // what a leave round's days hold: every entry of that teacher on those dates, cancelled ones too
+  A.entriesOn=function(tid, dates){ return A.log().filter(function(e){ return e.me_id===tid && dates.indexOf(String(e.date_absent).slice(0,10))>=0; }); };
+  A.canDelete=function(e){ return !A.readOnly() && (e.status==='เสนอ' || e.status==='ยกเลิก'); };
+  A.deleteEntry=function(id){
     var f=S.findLogEntry(id); if(!f) return {ok:false, error:'ไม่พบรายการ'};
-    if(f.e.status!=='เสนอ') return {ok:false, error:'ลบได้เฉพาะรายการที่ยัง “เสนอ” — รายการอื่นให้เปลี่ยนเป็น “ยกเลิก”'};
-    var keep=f.log.splice(f.i,1)[0], r=STORE.save();
-    if(!r.ok){ f.log.splice(f.i,0,keep); return r; }
-    return {ok:true};
+    if(!A.readOnly() && !A.canDelete(f.e)) return {ok:false, error:'รายการที่รออนุมัติหรืออนุมัติแล้ว ให้เปลี่ยนเป็น “ยกเลิก” ก่อน แล้วจึงลบ'};
+    return A.removeEntries([id]);
   };
 
   /* ───────── timetable renderer (approved base + optional overlay) ─────────
@@ -387,9 +417,11 @@
       var done=false;
       A.dialog('<h2 class="dlg-h">'+h(o.title)+'</h2>'+(o.body?'<div class="dlg-body">'+o.body+'</div>':'')+
         '<div class="dlg-acts"><button class="btn" data-act="dlgClose">'+h(o.cancel||'ยกเลิก')+'</button>'+
+        (o.alt?'<button class="btn" id="askAlt">'+h(o.alt)+'</button>':'')+   // a second way to go ahead → 'alt'
         '<button class="btn '+(o.danger?'btn-danger':'btn-primary')+'" id="askOk" autofocus>'+h(o.ok||'ตกลง')+'</button></div>',
         {cls:'dlg-sm', onClose:function(){ if(!done) res(false); }});
       document.getElementById('askOk').onclick=function(){ done=true; A.closeDialog(); res(true); };
+      if(o.alt) document.getElementById('askAlt').onclick=function(){ done=true; A.closeDialog(); res('alt'); };
     });
   };
   A.tell=function(title, body){ A.dialog('<h2 class="dlg-h">'+h(title)+'</h2><div class="dlg-body">'+body+'</div><div class="dlg-acts"><button class="btn btn-primary" data-act="dlgClose" autofocus>รับทราบ</button></div>',{cls:'dlg-sm'}); };
@@ -605,11 +637,18 @@
   };
   A.acts.delEntry=function(el){
     var id=el.getAttribute('data-id');
-    A.ask({title:'ลบข้อเสนอนี้?', body:'<p>ลบได้เฉพาะรายการที่ยัง “เสนอ” และลบแล้วกู้คืนไม่ได้</p>', ok:'ลบ', danger:true}).then(function(y){
+    A.ask({title:'ลบรายการนี้?', body:'<p>รายการจะหายไปจากทะเบียนและจากไฟล์สำรองครั้งต่อไป</p>', ok:'ลบ', danger:true}).then(function(y){
       if(!y) return; var r=A.deleteEntry(id);
-      if(!r.ok) A.toast(r.error,{bad:true}); else A.toast('ลบข้อเสนอแล้ว');
+      if(!r.ok) A.toast(r.error,{bad:true}); else A.toastRemoved('ลบรายการแล้ว', r);
       A.rerender();
     });
+  };
+  A.toastRemoved=function(msg, r, after){
+    A.toast(msg, {undo:function(){
+      var u=r.undo(); if(u.ok && after) after();
+      A.rerender();
+      if(u.ok) A.toast('นำกลับมาแล้ว'); else A.tell('เลิกทำไม่ได้', '<p>'+h(u.error).replace(/\n/g,'<br>')+'</p>');
+    }});
   };
   A.acts.go=function(el){ A.go(el.getAttribute('data-go')); };
   A.acts.print=function(){ A.fitPrint(); window.print(); };

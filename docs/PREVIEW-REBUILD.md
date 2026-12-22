@@ -42,6 +42,7 @@ Page weight on first load: about 0.3 MB (was 2.6 MB in one file).
 - Editing a saved entry (2026-12-23): “แก้ไข” on the plan, list and packet pages opens `#pick` on that period with the saved choice selected; the page is in edit mode whenever the period already has an entry. `A.saveProposal(entry, editId)` is the one save path; `A.replaceEntry` puts the new version in the old one's place (same id) in one save, with the same gates as a new entry minus the entry itself. An edited entry always returns to เสนอ (what was approved was the old arrangement); “เลิกทำ” restores the old version and its status. Cancelled entries and approved ones already in the past cannot be edited.
 - Holidays / no-class days (2026-12-23): `semester.holidays = [{date, name}]`, whole weekdays, edited at `#data/hol`; helpers in js/dynamic.js (`S.holidayOn`, `S.holidaysAdd`, `S.holidaysSave`, `S.fixedHolidays`). A holiday is never offered as a give-back, needs no cover, is skipped by leave rounds and by whole-day substitutes, and is refused by `A.commitEntry`; entries already on one show in the red banner. `S.fixedHolidays` knows only holidays with the same date every year, plus weekend substitutes: lunar and special ones are added by hand. The weekly-load score still assumes a normal week. Holidays travel in the user's own backup, not in the school data pack.
 - Plan page (2026-12-23): the period strip is the way to an uncovered period and names the partner of an arranged one; the table below lists only arranged (or unswappable) periods. After a new proposal the toast links to the next open period of the round (`A.nextOpen`) and the page returns to that day (`A.showAt`).
+- Deleting a leave round (2026-12-23, user-reported: entries used to stay behind): the dialog lists every entry of that teacher on the round's dates, cancelled ones too, and offers to delete round + entries or the round alone; taking days out of a round asks the same about those days. `A.removeEntries(ids, roundId)` does it in one save and returns an `undo`. A single entry can be deleted while เสนอ or once ยกเลิก; รออนุมัติ / อนุมัติแล้ว must be cancelled first.
 - Give-back weeks already past are folded behind a button. `A.rerender` puts keyboard focus back on the same control; date inputs show the พ.ศ. date beside them (`A.beEcho`). `.mono` uses the Thai face with equal-width digits, because IBM Plex Mono has no Thai letters.
 - Every status change (single or bulk) offers “เลิกทำ” in the toast for 10 seconds; it goes through the same conflict check and corrects the approved-since-backup count.
 
@@ -83,6 +84,7 @@ node tests/modes.cjs
 node tests/leave-store.cjs
 node tests/edit-entry.cjs
 node tests/holidays.cjs
+node tests/delete-round.cjs
 node private/test_ledger_suite.js legacy/index.html
 node tools/serve-preview.cjs      # http://127.0.0.1:8765/  (old app: /legacy/)
 ```

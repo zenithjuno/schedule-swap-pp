@@ -119,8 +119,7 @@
         if(hasRound && !onLeave) info+=' '+A.note('ไม่ได้ติ๊กลาคาบนี้','warn');
       } else stat = hasRound ? A.stLabel('todo','ยังไม่มีคนแทน') : A.stLabel('none','ยังไม่ได้จัด');
       var acts;
-      if(e) acts='<a class="btn btn-sm" href="#packet/'+encodeURIComponent(e.me_id)+'/'+encodeURIComponent(A.partnerKey(e))+'">'+icon('eye')+'ตารางไปคุย</a>'+A.editBtn(e)+
-                 (e.status==='เสนอ'&&!ro?'<button class="btn btn-sm btn-ghost" data-act="delEntry" data-id="'+h(e.id)+'" title="ลบข้อเสนอ" aria-label="ลบข้อเสนอ">'+icon('trash')+'</button>':'');
+      if(e) acts='<a class="btn btn-sm" href="#packet/'+encodeURIComponent(e.me_id)+'/'+encodeURIComponent(A.partnerKey(e))+'">'+icon('eye')+'ตารางไปคุย</a>'+A.editBtn(e)+A.delBtn(e);
       else acts='<span class="muted sm">'+h(v.message||'คาบนี้แลกไม่ได้')+'</span>';
       rows+='<tr class="s-'+state+'"><td class="col-per">คาบ '+A.pad2(p)+'</td>'+
         '<td class="col-cls"><strong>'+h(row.subject||'—')+'</strong><span>'+h(A.cls(row.group))+' · ห้อง '+h(row.room||'—')+'</span></td>'+
@@ -214,6 +213,15 @@
   };
 
   /* ---------- leave round editor ---------- */
+  // the entries a round deletion would take along, so nobody loses a real arrangement unread
+  function entryLines(list){
+    var done=list.filter(function(e){ return e.status!=='ยกเลิก' && String(e.date_absent).slice(0,10)<S.todayISO(); }).length;
+    var told=list.some(function(e){ return e.status==='รออนุมัติ' || e.status==='อนุมัติแล้ว'; });
+    return '<ul class="del-list">'+list.slice().sort(function(a,b){ return a.date_absent+a.per_give<b.date_absent+b.per_give?-1:1; }).map(function(e){
+        return '<li><span>'+h(A.dMid(e.date_absent))+' คาบ '+h(e.per_give)+' · '+h(A.partnerLabel(e))+'</span>'+A.chip(e.status)+'</li>'; }).join('')+'</ul>'+
+      (done?'<p>มี '+done+' รายการที่วันลาผ่านไปแล้ว ถ้าเป็นการแลกจริงควรเก็บไว้</p>':'')+
+      (told?'<p>ถ้าแจ้งครูหรือส่งใบขอแลกไปแล้ว ต้องแจ้งยกเลิกเอง</p>':'');
+  }
   function openRoundEditor(roundId){
     if(A.readOnly()){ A.toast(S.readOnlyText(),{bad:true}); return; }
     var tid=ui.meId, existing=roundId?A.roundById(roundId):null;
@@ -249,8 +257,16 @@
     g('lvFrom').onchange=refresh; g('lvTo').onchange=refresh;
     if(existing) g('lvDel').onclick=function(){
       A.closeDialog();
-      A.ask({title:'ลบรอบการลานี้?', body:'<p>รายการแลกคาบที่บันทึกไว้แล้วจะไม่ถูกลบ</p>', ok:'ลบรอบ', danger:true}).then(function(y){
-        if(!y) return; S.leaveDeleteRound(existing.id); ui.roundId=null; ui.date=null; A.render(); });
+      var list=A.entriesOn(tid, existing.days.map(function(x){ return x.date; })), n=list.length;
+      A.ask(n?{title:'ลบรอบการลานี้?', body:'<p>รอบนี้มีรายการแลกคาบ '+n+' รายการ จะลบไปด้วยหรือไม่</p>'+entryLines(list),
+          ok:'ลบรอบและ '+n+' รายการ', alt:'ลบเฉพาะรอบ', danger:true}
+        :{title:'ลบรอบการลานี้?', body:'<p>รอบนี้ยังไม่มีรายการแลกคาบ</p>', ok:'ลบรอบ', danger:true}).then(function(y){
+        if(!y) return;
+        var gone=y===true?list.map(function(e){ return e.id; }):[], r=A.removeEntries(gone, existing.id);
+        if(!r.ok){ A.toast(r.error,{bad:true}); A.rerender(); return; }
+        ui.roundId=null; ui.date=null; A.render();
+        A.toastRemoved('ลบรอบการลา'+(gone.length?'และรายการแลกคาบ '+gone.length+' รายการ':'')+'แล้ว', r, function(){ ui.meId=tid; ui.roundId=existing.id; ui.date=null; });
+      });
     };
     g('lvSave').onclick=function(){
       var f=g('lvFrom').value, t=g('lvTo').value, ds=S.leaveDatesBetween(f,t,tid), days=[], msg=g('lvMsg');
@@ -259,9 +275,19 @@
         var picked=d.querySelector('input[name="lvm_'+iso+'"]:checked'), md=picked?picked.value:(modeOf[iso]||'ทั้งวัน');
         days.push({date:iso, mode:md, periods:(md==='บางคาบ' && perOf[iso]) ? perOf[iso] : S.leavePresetPeriods(tid,iso,md)});
       });
+      var left=existing?existing.days.map(function(x){ return x.date; }).filter(function(x){ return ds.indexOf(x)<0; }):[];
       var r=S.leaveSaveRound(tid, g('lvNote').value, days, existing?existing.id:null);
       if(!r.ok){ msg.hidden=false; msg.textContent=r.error; return; }
       ui.roundId=r.id; ui.date=null; A.closeDialog(); A.render();
+      // days taken out of the round: their entries would be left behind with no page of their own
+      var list=A.entriesOn(tid, left); if(!list.length) return;
+      A.ask({title:'ลบรายการของวันที่เอาออกด้วยไหม?', body:'<p>วันที่เอาออกจากรอบมีรายการแลกคาบ '+list.length+' รายการ</p>'+entryLines(list),
+        ok:'ลบ '+list.length+' รายการ', cancel:'เก็บไว้', danger:true}).then(function(y){
+        if(!y) return;
+        var x=A.removeEntries(list.map(function(e){ return e.id; }));
+        if(!x.ok) A.toast(x.error,{bad:true}); else A.toastRemoved('ลบรายการแลกคาบ '+list.length+' รายการแล้ว', x);
+        A.rerender();
+      });
     };
   }
   A.acts.roundNew=function(){ if(!ui.meId){ A.acts.pickMe(); return; } openRoundEditor(null); };

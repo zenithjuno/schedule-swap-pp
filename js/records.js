@@ -46,7 +46,7 @@
               '<div class="ent-b">'+(S.isSubOnly(e)?'<b>สอนแทน</b><span class="sub">ไม่มีการสอนคืน</span>'
                 :'<b>สอนคืน <span class="mono">'+h(A.dMid(e.date_back))+' · คาบ '+h(A.pad2(e.per_back))+'</span></b><span class="sub">'+h(e.y_sub||'')+' · ห้อง '+h(e.y_room||e.room_back||'—')+'</span>')+'</div>'+
               '<div class="ent-c">'+note+'</div>'+
-              '<div class="ent-d">'+A.statusSelect(e)+A.editBtn(e)+(e.status==='เสนอ'&&!ro?'<button class="btn btn-sm btn-ghost" data-act="delEntry" data-id="'+h(e.id)+'" title="ลบข้อเสนอ" aria-label="ลบข้อเสนอ">'+icon('trash')+'</button>':'')+'</div></li>';
+              '<div class="ent-d">'+A.statusSelect(e)+A.editBtn(e)+A.delBtn(e)+'</div></li>';
           }).join('')+'</ul></article>';
       }).join('');
       function fchip(k, label){ return '<button class="fchip'+(ls.st===k?' on':'')+'" data-act="lsSt" data-st="'+k+'"'+(ls.st===k?' aria-pressed="true"':' aria-pressed="false"')+'>'+label+' <span class="num">'+cnt[k]+'</span></button>'; }
@@ -57,7 +57,7 @@
           '<label><input type="radio" name="lsWho" value="all" data-chg="lsWho"'+(ls.who==='all'?' checked':'')+'><span>ทุกคน</span></label></div>'+
           '<div class="fchips">'+fchip('open','กำลังดำเนินการ')+fchip('เสนอ','เสนอ')+fchip('รออนุมัติ','รออนุมัติ')+fchip('อนุมัติแล้ว','อนุมัติแล้ว')+fchip('ยกเลิก','ยกเลิก')+fchip('all','ทั้งหมด')+'</div></div>'+
         (body||'<p class="empty">'+(all.length?'ไม่มีรายการตามตัวกรองนี้':'ยังไม่มีรายการ — เริ่มที่หน้า <a href="#plan">จัดคาบที่ลา</a> แล้วกด “หาคนแทน”')+'</p>')+
-        '<p class="foot-note">“แก้ไข” เปลี่ยนครู วันสอนคืน หรือแบบการแลกได้โดยไม่ต้องลบ · ลบได้เฉพาะรายการที่ยัง “เสนอ” · รายการที่เลยขั้นเสนอแล้วให้เปลี่ยนเป็น “ยกเลิก” เพื่อคืนคาบ · “เสนอ” และ “รออนุมัติ” จองคาบไว้เช่นเดียวกับ “อนุมัติแล้ว”</p>';
+        '<p class="foot-note">“แก้ไข” เปลี่ยนครู วันสอนคืน หรือแบบการแลกได้โดยไม่ต้องลบ · ลบได้เมื่อรายการยัง “เสนอ” หรือ “ยกเลิก” แล้ว · รายการที่เลยขั้นเสนอแล้วให้เปลี่ยนเป็น “ยกเลิก” เพื่อคืนคาบก่อน · “เสนอ” และ “รออนุมัติ” จองคาบไว้เช่นเดียวกับ “อนุมัติแล้ว”</p>';
     }
   };
   A.acts.lsSt=function(el){ ls.st=el.getAttribute('data-st'); A.rerender(); };
@@ -122,8 +122,7 @@
         return '<li><div class="pk-lines">'+A.entryLines(e).map(function(l){
             return '<p><span class="when">'+h(A.dMid(l.date))+' · คาบ '+h(A.pad2(l.per))+'</span><b>'+h(l.text)+'</b> <span class="muted">'+h(l.sub)+'</span></p>'; }).join('')+
           (w.length?'<p class="pk-warn">'+icon('warn')+h(w.join(' · '))+'</p>':'')+'</div>'+
-          '<div class="pk-st no-print">'+(isDraft?A.chip('เสนอ','<span class="muted">(ยังไม่บันทึก)</span>'):A.statusSelect(e)+A.editBtn(e)+
-            (e.status==='เสนอ'&&!ro?'<button class="btn btn-sm btn-ghost" data-act="delEntry" data-id="'+h(e.id)+'" aria-label="ลบข้อเสนอ">'+icon('trash')+'</button>':''))+'</div>'+
+          '<div class="pk-st no-print">'+(isDraft?A.chip('เสนอ','<span class="muted">(ยังไม่บันทึก)</span>'):A.statusSelect(e)+A.editBtn(e)+A.delBtn(e))+'</div>'+
           '<div class="pk-st print-only">'+h(e.status)+'</div></li>'; }).join('')+'</ol>';
       sum+='</section>';
 
