@@ -95,7 +95,7 @@ Not yet verified: printed/PDF pagination, Safari, and the GitHub Pages deploymen
 - `A.mine.build(tid, weekStart, entries)` is the model (week `''` = plain timetable); it shares `A.ttMatches` with the weekly renderer. Same lesson in consecutive periods is one block; the 9th period is hidden when empty; a lunch period that is free on all five days becomes a narrow column. Lunch is never counted in the totals.
 - พื้นฐาน / เพิ่มเติม comes from the third digit of the course code. Bell times are a constant in the file (`BELL`), copied from the school's own timetable.
 - Holidays show when `S.holidayOn` exists. Unapproved entries appear only when ticked, and the sheet is then stamped ร่าง.
-- Phone wallpaper: days go down and periods go across, same as the A4 sheet (the owner rejected the transposed version). The dark ground must reach every edge so the phone's clock and battery stay readable; the top third and the bottom stay empty. It is shown as an `<img>` so a phone can press and hold to save; `myShare` uses the system share sheet (AirDrop) when the browser has it.
+- Phone wallpaper: days go down and periods go across, same as the A4 sheet (the owner rejected the transposed version). All of 1–9 are always shown; the shared lunch and an unused 9th are narrow columns. The dark ground must reach every edge so the phone's clock and battery stay readable; the top third and the bottom stay empty. It is shown as an `<img>` so a phone can press and hold to save; `myShare` uses the system share sheet (AirDrop) when the browser has it.
 - Tests: `node tests/mine.cjs`. PDF checked in Chrome only.
 
 ## จัดคนสอนแทนทั้งวัน (`#subs/<date>`, js/subs.js)

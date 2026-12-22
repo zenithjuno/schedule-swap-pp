@@ -158,13 +158,15 @@
       a.forEach(function(l){ text(l[0], x+w/2, yy+l[1]*(.24+lead/2), l[1], l[2], 'center', l[3]); yy+=l[1]*lead; });
     }
     c.fillStyle='#101c2c'; c.fillRect(0,0,1170,2532);
-    var L=54, R=1116, DAY=86, GAP=7, LW=42, TOP=968, H=230, cols=[], x=L+DAY+GAP, n=m.lunch?m.last-1:m.last, p;
-    var W=(R-x-(m.lunch?LW+GAP:0)-(n-1)*GAP)/n;
-    for(p=1;p<=m.last;p++){ var w=p===m.lunch?LW:W; cols[p]=[x,w]; x+=w+GAP; }
+    var L=54, R=1116, DAY=86, GAP=7, LW=48, TOP=968, H=230, cols=[], x=L+DAY+GAP, p;
+    // always periods 1–9; the shared lunch and an unused 9th only get a narrow column
+    var slim=function(p){ return p===m.lunch || p>m.last; }, ns=(m.lunch?1:0)+(9-m.last);
+    var W=(R-x-8*GAP-ns*LW)/(9-ns);
+    for(p=1;p<=9;p++){ var w=slim(p)?LW:W; cols[p]=[x,w]; x+=w+GAP; }
     if(o.week) text('สัปดาห์ '+A.span(o.week, S.ttAddDays(o.week,4)), L, TOP-138, 54, INK, 'left', true);
     if(m.draft) text('ร่าง ยังไม่อนุมัติครบ', R, TOP-138, 46, '#f7c98a', 'right', true);
-    for(p=1;p<=m.last;p++) if(p!==m.lunch){
-      text(String(p), cols[p][0]+W/2, TOP-62, 58, INK, 'center', true); text(BELL[p].split('–')[0], cols[p][0]+W/2, TOP-18, 44, SOFT, 'center');
+    for(p=1;p<=9;p++){
+      var mx=cols[p][0]+cols[p][1]/2; text(String(p), mx, TOP-62, 58, INK, 'center', true); text(BELL[p].split('–')[0], mx, TOP-18, slim(p)?38:44, SOFT, 'center');
     }
     m.days.forEach(function(d,i){
       var y=TOP+i*(H+GAP), dt=d.date?A.dShort(d.date).replace(/^\S+\s+/,''):'';
@@ -180,9 +182,10 @@
         if(q.type==='out'){ rect(X+3,y+3,w-6,H-6,'',LINE,true); stack(cl.map(function(t){ return [t,60,'#a3b2c5']; }).concat([[q.flag==='ย้ายออก'?'ย้ายออก':'มีคนแทน',46,INK,true]]), X,y,w,H,26); return; }
         var k=colorOf(m, q.lesson.group); rect(X,y,w,H,k[0]);
         if(q.type==='in') rect(X+4,y+4,w-8,H-8,'',k[1],q.draft);
-        stack(cl.map(function(t){ return [t,big,k[1],true]; }).concat([[q.type==='in'?q.flag:courseType(q.lesson.subject)||q.lesson.subject,48,k[1],q.type==='in']].concat(phoneRoom(q.lesson.room, q.n>1).map(function(t){ return [t,46,k[1]]; }))), X,y,w,H,q.type==='in'?28:14);
+        stack(cl.map(function(t){ return [t,big,k[1],true]; }).concat([[q.type==='in'?q.flag:courseType(q.lesson.subject)||q.lesson.subject,48,k[1],q.type==='in']].concat(phoneRoom(q.lesson.room, q.n>1).map(function(t){ return [t,46,k[1]]; }))), X,y,w,H,q.type==='in'?26:10);
       });
     });
+    for(p=m.last+1;p<=9;p++) for(var i=0;i<5;i++) if(!m.days[i].holiday) rect(cols[p][0],TOP+i*(H+GAP),LW,H,'#1a2a3e');
     if(m.lunch){ var lx=cols[m.lunch][0], all=5*H+4*GAP; rect(lx,TOP,LW,all,'#1a2a3e'); c.save(); c.translate(lx+LW/2, TOP+all/2); c.rotate(Math.PI/2); text('พักกลางวัน', 0, 12, 44, SOFT); c.restore(); }
   }
   my.drawPhone=drawPhone;
