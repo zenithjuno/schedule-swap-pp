@@ -88,6 +88,13 @@ node tools/serve-preview.cjs      # http://127.0.0.1:8765/  (old app: /legacy/)
 ```
 Not yet verified: printed/PDF pagination, Safari, and the GitHub Pages deployment.
 
+## พิมพ์ตารางของฉัน (`#mine`, js/mine.js)
+- Entry: button on the ตารางสอน page. One A4 landscape sheet (colour or ink-saving) or a 1170×2532 phone wallpaper (PNG), for the whole semester or one real week with swaps applied. Read-only; replaces the old Google Sheets printing tool.
+- `A.mine.build(tid, weekStart, entries)` is the model (week `''` = plain timetable); it shares `A.ttMatches` with the weekly renderer. Same lesson in consecutive periods is one block; the 9th period is hidden when empty; a lunch period that is free on all five days becomes a narrow column. Lunch is never counted in the totals.
+- พื้นฐาน / เพิ่มเติม comes from the third digit of the course code. Bell times are a constant in the file (`BELL`), copied from the school's own timetable.
+- Holidays show when `S.holidayOn` exists. Unapproved entries appear only when ticked, and the sheet is then stamped ร่าง.
+- Tests: `node tests/mine.cjs`. PDF checked in Chrome only.
+
 ## จัดคนสอนแทนทั้งวัน (`#subs/<date>`, js/subs.js)
 - Entry: button "จัดคนสอนแทนทั้งวัน" on a day card in the plan page when 2+ periods still need cover.
 - UI over `S.activeModes().planSubstitutes()` / `S.commitMode('substitute')` from js/modes.js (see docs/MODES-ENGINE.md). Saves `kind:'สอนแทน'`, status เสนอ, `recordLeave:false` (leave rounds stay managed by the plan page).

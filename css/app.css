@@ -737,6 +737,44 @@ body.printing .tt-foot,body.printing .tt-foot-none{font-size:9pt;line-height:1.4
 body.printing .tt-notes-2 .tt-foot{columns:2;column-gap:8mm;font-size:8.5pt}
 body.printing .tt-foot li{break-inside:avoid}
 
+/* ───── พิมพ์ตารางของฉัน (js/mine.js) ─────
+   Paper units throughout: the preview is the printed sheet, only zoomed. --k narrows type when there are more columns. */
+.my-ctl{margin-bottom:1rem}
+.my-chk{display:inline-flex;align-items:center;gap:0.4375rem;font-size:0.875rem;color:var(--ink-2);cursor:pointer}
+.my-chk input{width:1.0625rem;height:1.0625rem;accent-color:var(--accent)}
+.my-wrap{overflow:hidden}
+.my-phone canvas{display:block;width:21rem;max-width:100%;height:auto;margin:0 auto;border-radius:1.5rem}
+.my-sheet{--pi:#17202b;--ps:#4f5b68;--pr:#c5ccd4;width:297mm;height:210mm;margin:0 auto;padding:10mm 11mm 9mm;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:var(--pi);font-family:var(--paper-font);line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.my-head{display:flex;justify-content:space-between;align-items:flex-end;gap:8mm;margin-bottom:5mm}
+.my-head h2{font-size:25pt;line-height:1.15;font-weight:700;letter-spacing:0}
+.my-head p{font-size:12.5pt;line-height:1.4;color:var(--ps)} .my-head .r{text-align:right;white-space:nowrap} .my-head .r b{font-size:16pt;color:var(--pi)}
+.my-head .my-stamp{color:#8a1f1f;font-weight:700}
+.my-grid{flex:1;min-height:0;display:grid;grid-template-rows:13mm repeat(5,minmax(0,1fr));position:relative}
+.my-grid::after{content:'';position:absolute;inset:0;border:.5mm solid var(--pi);pointer-events:none;z-index:2}   /* covers the outer cells' own hairlines */
+.my-c{min-width:0;min-height:0;overflow:hidden;background:#fff;border-right:.25mm solid var(--pr);border-bottom:.25mm solid var(--pr)}
+.my-th{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;border-bottom:.4mm solid var(--pi)}
+.my-th b{font-size:14pt} .my-th span{font-size:calc(10.5pt*var(--k));color:var(--ps);white-space:nowrap}
+.my-corner,.my-day{border-right:.4mm solid var(--pi)}
+.my-day{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17pt;font-weight:700;line-height:1.25} .my-day span{font-size:11.5pt;font-weight:400;color:var(--ps)}
+.my-lunch{writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;font-size:12.5pt;color:var(--ps);background:#f1f3f6}
+.my-k{display:flex;flex-direction:column;justify-content:space-between;padding:1.6mm 2.4mm 1.4mm;line-height:1.1;background:var(--b);color:var(--t)}
+.my-s{display:flex;justify-content:space-between;align-items:center;gap:1mm;font-size:calc(12.5pt*var(--k));white-space:nowrap}
+.my-n{font-size:calc(39pt*var(--k));font-weight:700;line-height:.95;white-space:nowrap} .my-n small{font-size:14pt;margin-right:.6mm}
+.my-n.sm{font-size:calc(29pt*var(--k))} .my-n.xs{font-size:calc(16pt*var(--k));line-height:1.1;white-space:normal}
+.my-m{display:flex;justify-content:space-between;gap:1mm;font-size:calc(13.5pt*var(--k));white-space:nowrap}
+.my-m2{font-size:calc(11.5pt*var(--k));line-height:1.2}
+.my-tag{font-size:calc(9.5pt*var(--k));font-weight:700;padding:.35mm 1.4mm;border:.3mm solid currentColor;border-radius:.8mm} .my-tag.base{background:var(--t)} .my-tag.base span{color:#fff}
+.my-act{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1mm 1.5mm;line-height:1.25}
+.my-act b{font-size:calc(15pt*var(--k))} .my-act.long b{font-size:calc(12.5pt*var(--k))} .my-act span{font-size:calc(12pt*var(--k));color:var(--ps)}
+.my-hol{z-index:1;background:#f1f3f6} .my-clash{outline:.7mm solid #a62626;outline-offset:-.7mm} .my-clash b{color:#a62626}
+.my-out{display:flex;flex-direction:column;justify-content:space-between;padding:1.6mm 2.4mm 1.4mm;line-height:1.15;outline:.4mm dashed var(--ps);outline-offset:-1mm}
+.my-gone{font-size:calc(15pt*var(--k));color:var(--ps);text-decoration:line-through}
+.my-in{outline:.9mm solid var(--t);outline-offset:-.9mm} .my-in .my-n{font-size:calc(31pt*var(--k))} .my-in.my-draft{outline-style:dashed}
+.my-foot{display:flex;align-items:center;gap:7mm;margin-top:4.5mm;font-size:12.5pt;white-space:nowrap} .my-foot>div{display:flex;align-items:center;gap:1.6mm} .my-foot i{width:5.5mm;height:5.5mm;border-radius:.8mm} .my-foot .sum{display:block;margin-left:auto}
+.my-sheet.many .my-foot{gap:3.5mm;font-size:11pt} .my-sheet.many .my-foot i{width:4mm;height:4mm}
+.my-sheet.ink{--ps:#333;--pr:#777} .my-sheet.ink .my-k{background:#fff;--t:#000!important;box-shadow:inset 1.4mm 0 0 #000;padding-left:4mm} .my-sheet.ink .my-lunch,.my-sheet.ink .my-hol{background:#fff} .my-sheet.ink .my-foot i{display:none}
+@media print{ .my-wrap{overflow:visible} .my-sheet{zoom:1!important;margin:0;break-inside:avoid} body[data-route="mine"] .main{padding:0!important;margin:0!important;max-width:none!important} }
+
 .app-credit{
   text-align:center;
   padding:16px 20px 24px;

@@ -10,7 +10,7 @@
     if(n!=='pick') document.body.classList.remove('det-open');
     // the form prints full-bleed page images; everything else keeps the normal margins
     // and the weekly timetables (ตารางไปคุย, ตารางสอน) print landscape without the user setting it
-    var PAGE={form:'@media print{@page{size:A4 portrait;margin:0}}', packet:'@media print{@page{size:A4 landscape;margin:9mm 10mm}}', timetable:'@media print{@page{size:A4 landscape;margin:9mm 10mm}}'};
+    var PAGE={form:'@media print{@page{size:A4 portrait;margin:0}}', packet:'@media print{@page{size:A4 landscape;margin:9mm 10mm}}', timetable:'@media print{@page{size:A4 landscape;margin:9mm 10mm}}', mine:'@media print{@page{size:A4 landscape;margin:0}}'};
     var ps=document.getElementById('pageStyle');
     if(PAGE[n]){ if(!ps){ ps=document.createElement('style'); ps.id='pageStyle'; document.head.appendChild(ps); } ps.textContent=PAGE[n]; }
     else if(ps) ps.remove();

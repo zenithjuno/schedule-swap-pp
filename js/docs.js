@@ -57,7 +57,7 @@
         (tt.scope==='approved' && nPending?'<p class="hint">ครูคนนี้มีข้อเสนอที่ยังไม่อนุมัติ '+nPending+' รายการ ซึ่งยังไม่แสดงในตารางนี้ — เลือก “รวมข้อเสนอ (จำลอง)” เพื่อดูตารางก่อนอนุมัติ</p>':'')+
         '</section>';
       var out=sel.length?sel.map(function(w){ return A.ttWeek(tt.tid, w, entries); }).join(''):'<p class="empty">เลือกอย่างน้อยหนึ่งสัปดาห์เพื่อแสดงตารางสอน</p>';
-      return '<header class="page-head no-print"><div><h1>ตารางสอน</h1><p>ตารางรายสัปดาห์หลังปรับตามการแลกคาบ สำหรับใช้งานจริงและแจกครูที่มาสอนแทน</p></div></header>'+
+      return '<header class="page-head no-print"><div><h1>ตารางสอน</h1><p>ตารางรายสัปดาห์หลังปรับตามการแลกคาบ สำหรับใช้งานจริงและแจกครูที่มาสอนแทน</p></div><a class="btn" href="#mine">'+icon('print')+'พิมพ์ตารางของฉัน</a></header>'+
         '<div class="no-print">'+A.auditHTML({collisionsOnly:true})+'</div>'+ctl+A.ttLegend+'<div class="tt-out-wrap">'+out+'</div>';
     }
   };

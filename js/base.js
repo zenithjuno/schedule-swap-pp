@@ -250,6 +250,7 @@
     }
     return out;
   }
+  A.ttMatches=ttMatches;   // also used by js/mine.js
   function ttBase(eng, tid, day, per){
     var row=eng?eng.row(tid, day, per):null;
     if(!row){
