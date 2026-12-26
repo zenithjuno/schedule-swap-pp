@@ -34,7 +34,30 @@
     return '<span class="segbar" title="'+h(SEG.map(function(x){ return x[1]+' '+pg.by[x[0]]; }).join(' · '))+'">'+
       SEG.map(function(x){ return pg.by[x[0]]?'<span class="sb-'+x[0]+'" style="width:'+(pg.by[x[0]]*100/pg.tot).toFixed(2)+'%"></span>':''; }).join('')+'</span>';
   }
-  function segCounts(pg){ return SEG.map(function(x){ return pg.by[x[0]]?A.stLabel(x[0], x[1]+' '+pg.by[x[0]]):''; }).join(''); }
+  // first entry of the round with this status, by date and period
+  function firstWith(r, st){
+    return A.log().filter(function(e){ return e.status===st && e.me_id===r.teacherId && (r.days||[]).some(function(d){
+      return d.date===String(e.date_absent).slice(0,10) && !S.holidayOn(d.date) && (d.periods||[]).map(String).indexOf(String(e.per_give))>=0; }); })
+      .sort(function(a,b){ return a.date_absent+a.per_give<b.date_absent+b.per_give?-1:1; })[0]||null;
+  }
+  /* where the round stands and the ONE thing to do now. The only solid button on the page is in here.
+     → {cur: 1–4 (4 = finished), text, btn:{href, icon, label}} */
+  A.roundStep=function(round, pg, nx){
+    var e;
+    if(!pg.tot) return {cur:1, text:'ยังไม่ได้ระบุคาบที่ลา — ติ๊กคาบที่ลาในแต่ละวันด้านล่าง'};
+    if(nx) return {cur:1, text:'ยังไม่มีคนแทน '+pg.by.todo+' คาบ — เลือกครูทีละคาบ', btn:{href:nx.href, icon:'search', label:'หาคนแทน '+A.dShort(nx.date)+' คาบ '+nx.per}};
+    if((e=firstWith(round,'เสนอ'))) return {cur:2, text:'นำตารางไปคุยกับครู แล้วกดปุ่ม “กดเมื่อครูตกลง” ที่รายการนั้น', btn:{href:A.packetHref(e), icon:'eye', label:'เปิดตารางไปคุยกับ'+(S.isExternalSub(e)?' '+A.partnerLabel(e):A.short(e.y_name)||e.y_id)}};
+    if(firstWith(round,'รออนุมัติ')) return {cur:3, text:'ส่งใบขอแลกคาบ แล้วกดปุ่ม “กดเมื่ออนุมัติแล้ว” เมื่อได้รับอนุมัติ', btn:{href:'#form/'+encodeURIComponent(round.teacherId)+'/'+encodeURIComponent(round.id), icon:'doc', label:'เปิดใบขอแลกคาบ'}};
+    return {cur:4, text:pg.by.todo?'จัดครบเท่าที่แลกได้แล้ว เหลือ '+pg.by.todo+' คาบที่ยังไม่มีคนแทน':'อนุมัติครบทุกคาบแล้ว ใช้ตารางใหม่ได้เลย', btn:{href:'#timetable/'+encodeURIComponent(round.teacherId)+'/'+encodeURIComponent(round.id), icon:'table', label:'เปิดตารางของรอบนี้'}};
+  };
+  function stepsHTML(round, pg, nx){
+    var s=A.roundStep(round, pg, nx), n=[pg.cov, pg.by.wait+pg.by.done, pg.by.done];
+    return '<section class="steps" aria-label="ขั้นตอนของรอบนี้"><ol>'+['หาคนแทน','ตกลงกับครู','ขออนุมัติ'].map(function(t, i){
+        var full=pg.tot && n[i]===pg.tot, on=s.cur===i+1;
+        return '<li class="'+(full?'ok':'')+(on?' on':'')+'"'+(on?' aria-current="step"':'')+'><span class="step-n">'+(full?icon('check'):i+1)+'</span><b>'+t+'</b><span class="step-c">'+n[i]+'/'+pg.tot+' คาบ</span></li>'; }).join('')+'</ol>'+
+      '<div class="step-now"><p><b>'+(s.cur===4?'เสร็จแล้ว':'ทำต่อ')+':</b> '+h(s.text)+'</p>'+
+        (s.btn && !A.readOnly()?'<a class="btn btn-primary btn-lg" href="'+s.btn.href+'">'+icon(s.btn.icon)+h(s.btn.label)+'</a>':'')+'</div></section>';
+  }
   function defaultDate(){
     var meta=(A.sem()||{}).meta||{}, d=S.todayISO();
     if(meta.startDate && d<meta.startDate) d=meta.startDate;
@@ -94,9 +117,9 @@
       var state = e ? A.ST[e.status].c : (hasRound ? (onLeave?'todo':'stay') : 'open');
       if(hasRound && onLeave){ nLeave++; if(e) nCov++; }
       // the whole cell is the way in: an open period goes to หาคนแทน, an arranged one to ตารางไปคุย
-      var href='', foot='', label='คาบ '+p+' '+(row.subject||'');
+      var href='', foot='', go=0, label='คาบ '+p+' '+(row.subject||'');
       if(e){ href=A.packetHref(e); foot=e.status; label+=' — '+A.partnerLabel(e)+' · '+e.status+' · เปิดตารางไปคุย'; }
-      else if((state==='todo'||state==='open') && okSrc){ href='#pick/'+dateISO+'/'+p; foot='หาคนแทน →'; label+=' — หาคนแทน'+(at.cancelled?' (เคยยกเลิกไป '+at.cancelled+' รายการ)':''); }
+      else if((state==='todo'||state==='open') && okSrc){ href='#pick/'+dateISO+'/'+p; foot='หาคนแทน'; go=1; label+=' — หาคนแทน'+(at.cancelled?' (เคยยกเลิกไป '+at.cancelled+' รายการ)':''); }
       else if(state==='stay') foot='สอนตามปกติ';
       else if(!okSrc) foot='แลกไม่ได้';
       cells+='<div class="pcell'+(state==='stay'?' is-stay':(state==='open'?' is-open':' st-bg-'+state))+(href?' is-clickable':'')+'">'+
@@ -104,7 +127,7 @@
         '<div class="pcell-top"><span class="pcell-num">'+A.pad2(p)+'</span>'+(state!=='stay'&&state!=='open'?'<span class="pcell-dot"></span>':'')+'</div>'+
         '<span class="pcell-subj">'+h(row.subject||'—')+'</span><span class="pcell-meta">'+h(A.cls(row.group))+' · '+h(row.room||'—')+'</span>'+
         (e?'<span class="pcell-who" title="'+h(A.partnerLabel(e))+'">'+h(S.isExternalSub(e)?A.partnerLabel(e):A.short(e.y_name)||e.y_id)+'</span>':'')+
-        (foot?'<span class="pcell-foot">'+h(foot)+'</span>':'')+
+        (foot?'<span class="pcell-foot'+(go?' pcell-go':'')+'">'+h(foot)+'</span>':'')+
         (showTick?'<label class="pcell-tick" title="'+(onLeave?'ลาคาบนี้ — เอาติ๊กออกถ้าสอนตามปกติ':'ติ๊กถ้าลาคาบนี้')+'"><input type="checkbox" data-chg="leaveTick" data-date="'+dateISO+'" data-per="'+p+'"'+(onLeave?' checked':'')+(ro?' disabled':'')+' aria-label="ลาคาบ '+p+'"></label>':'')+
       '</div>';
       if(hasRound && !onLeave && !e) continue;          // taught as usual: nothing to arrange
@@ -112,17 +135,16 @@
       if(!e && hol) continue;
       var stat, info='';
       if(e){
-        stat=A.statusSelect(e);
+        stat=A.statusCtl(e);
         info = S.isSubOnly(e)
-          ? '<strong>'+h(A.partnerLabel(e))+'</strong> สอนแทน · ไม่รับคืน'+(S.isExternalSub(e)?' '+A.note('นอกระบบ'):'')
-          : '<strong>'+h(A.partnerLabel(e))+'</strong> · สอนคืน <span class="mono">'+h(A.dMid(e.date_back))+'</span> คาบ <span class="mono">'+h(e.per_back)+'</span>';
+          ? '<strong>'+h(A.partnerLabel(e))+'</strong><span class="info-2">สอนแทน · ไม่รับคืน</span>'+(S.isExternalSub(e)?' '+A.note('นอกระบบ'):'')
+          : '<strong>'+h(A.partnerLabel(e))+'</strong><span class="info-2">สอนคืน '+h(A.dMid(e.date_back))+' คาบ '+h(e.per_back)+'</span>';
         if(hasRound && !onLeave) info+=' '+A.note('ไม่ได้ติ๊กลาคาบนี้','warn');
       } else stat = hasRound ? A.stLabel('todo','ยังไม่มีคนแทน') : A.stLabel('none','ยังไม่ได้จัด');
       var acts;
-      if(e) acts='<a class="btn btn-sm" href="#packet/'+encodeURIComponent(e.me_id)+'/'+encodeURIComponent(A.partnerKey(e))+'">'+icon('eye')+'ตารางไปคุย</a>'+A.editBtn(e)+A.delBtn(e);
+      if(e) acts='<a class="btn btn-sm btn-ghost" href="#packet/'+encodeURIComponent(e.me_id)+'/'+encodeURIComponent(A.partnerKey(e))+'">'+icon('eye')+'ตารางไปคุย</a>'+A.editBtn(e)+A.delBtn(e);
       else acts='<span class="muted sm">'+h(v.message||'คาบนี้แลกไม่ได้')+'</span>';
-      rows+='<tr class="s-'+state+'"><td class="col-per">คาบ '+A.pad2(p)+'</td>'+
-        '<td class="col-cls"><strong>'+h(row.subject||'—')+'</strong><span>'+h(A.cls(row.group))+' · ห้อง '+h(row.room||'—')+'</span></td>'+
+      rows+='<tr class="s-'+state+'"><td class="col-per"><strong>คาบ '+A.pad2(p)+'</strong><span>'+h(row.subject||'—')+' · '+h(A.cls(row.group))+'</span></td>'+
         '<td class="col-st">'+stat+'</td><td class="col-info">'+info+'</td><td class="col-act">'+acts+'</td></tr>';
     }
     if(hol) return '<article class="day-block" id="day-'+dateISO+'"><div class="day-bar"><h2>'+h(A.dLong(dateISO))+'</h2><div class="day-meta"><span class="hol-tag">วันหยุด · '+h(hol.name)+'</span></div></div>'+
@@ -134,13 +156,13 @@
       sub = need ? A.note('ลาบางคาบ — ติ๊กคาบที่ลาที่มุมขวาบนของแต่ละช่อง','warn')
                  : '<span>ลา'+h(rd.mode)+' · มีคนแทนแล้ว <strong class="mono">'+nCov+'/'+nLeave+'</strong> คาบ</span>';
     } else sub='<span class="muted">ยังไม่ได้ระบุว่าลาคาบไหน — เลือกจัดได้ทุกคาบสอน</span>';
-    var tog=(hasRound && rd.mode!=='บางคาบ')?'<button class="btn btn-sm btn-ghost'+(showTick?' is-on':'')+'" data-act="tickToggle" data-date="'+dateISO+'" aria-pressed="'+(showTick?'true':'false')+'"'+(ro?' disabled':'')+'>'+icon('check')+(showTick?'เสร็จ':'เลือกคาบที่ลา')+'</button>':'';
+    var tog=(hasRound && rd.mode!=='บางคาบ')?'<button class="btn btn-sm btn-ghost'+(showTick?' is-on':'')+'" data-act="tickToggle" data-date="'+dateISO+'" aria-pressed="'+(showTick?'true':'false')+'"'+(ro?' disabled':'')+'>'+icon(showTick?'check':'edit')+(showTick?'เสร็จ':'เปลี่ยนคาบที่ลา')+'</button>':'';
     return '<article class="day-block" id="day-'+dateISO+'">'+
       '<div class="day-bar"><h2>'+h(A.dLong(dateISO))+'</h2><div class="day-meta">'+sub+tog+
         (nOpen>1?'<a class="btn btn-sm" href="#subs/'+dateISO+'">'+icon('user')+'จัดคนสอนแทนทั้งวัน</a>':'')+'</div></div>'+
       (warn.length?'<p class="day-warn">'+icon('warn')+h(warn.join(' · '))+'</p>':'')+
       '<div class="strip-section"><div class="strip-grid">'+cells+'</div></div>'+
-      (rows?'<table class="ledger-tbl"><tbody>'+rows+'</tbody></table>':'<p class="empty pad">'+(nOpen?'กดช่อง “หาคนแทน →” ด้านบนเพื่อเลือกครู หรือบันทึกคนนอกสอนแทน':(hasRound?'วันนี้ไม่มีคาบที่ต้องหาคนแทน':'วันนี้ไม่มีคาบสอน'))+'</p>')+
+      (rows?'<table class="ledger-tbl"><tbody>'+rows+'</tbody></table>':'<p class="empty pad">'+(nOpen?'กด “หาคนแทน” ในช่องคาบด้านบนเพื่อเลือกครู หรือบันทึกคนนอกสอนแทน':(hasRound?'วันนี้ไม่มีคาบที่ต้องหาคนแทน':'วันนี้ไม่มีคาบสอน'))+'</p>')+
     '</article>';
   }
 
@@ -177,11 +199,10 @@
         var pg=roundProgress(round), days=(round.days||[]).slice().sort(function(a,b){ return a.date<b.date?-1:1; }), nx=A.nextOpen(round);
         var nHol=days.filter(function(d){ return S.holidayOn(d.date); }).length;
         main+='<header class="canvas-head"><div><h1>'+h(A.roundSpan(round))+(round.note?' · '+h(round.note):'')+'</h1>'+
-          '<div class="canvas-sub"><span>'+days.length+' วัน'+(nHol?' (เป็นวันหยุด '+nHol+')':'')+' · ลา <span class="mono">'+pg.tot+'</span> คาบ · มีคนแทนแล้ว <span class="mono">'+pg.cov+'</span> คาบ'+(pg.tot&&pg.cov===pg.tot?' — ครบแล้ว':'')+'</span>'+segCounts(pg)+'</div></div>'+
-          '<div class="canvas-acts">'+(nx?'<a class="btn btn-primary" href="'+nx.href+'">'+icon('search')+'หาคนแทน ('+h(A.dShort(nx.date))+' คาบ '+h(nx.per)+')</a>':'')+
-          '<button class="btn" data-act="roundEdit" data-id="'+h(round.id)+'"'+(ro?' disabled':'')+'>'+icon('edit')+'แก้ไขรอบ</button>'+
-          '<a class="btn" href="#timetable/'+encodeURIComponent(ui.meId)+'/'+encodeURIComponent(round.id)+'">'+icon('table')+'ตารางของรอบนี้</a>'+
-          '<a class="btn'+(nx?'':' btn-primary')+'" href="#form/'+encodeURIComponent(ui.meId)+'/'+encodeURIComponent(round.id)+'">'+icon('doc')+'ใบขอแลกคาบ (พพ.1-1)</a></div></header>';
+          '<div class="canvas-sub"><span>'+days.length+' วัน'+(nHol?' (เป็นวันหยุด '+nHol+')':'')+' · ลา '+pg.tot+' คาบ</span></div></div>'+
+          '<div class="canvas-acts"><button class="btn btn-ghost" data-act="roundEdit" data-id="'+h(round.id)+'"'+(ro?' disabled':'')+'>'+icon('edit')+'แก้ไขรอบ</button>'+
+          '<a class="btn btn-ghost" href="#timetable/'+encodeURIComponent(ui.meId)+'/'+encodeURIComponent(round.id)+'">'+icon('table')+'ตารางของรอบนี้</a>'+
+          '<a class="btn btn-ghost" href="#form/'+encodeURIComponent(ui.meId)+'/'+encodeURIComponent(round.id)+'">'+icon('doc')+'ใบขอแลกคาบ</a></div></header>'+stepsHTML(round, pg, nx);
         main+=A.remindersHTML()+days.map(function(d){ return dayCard(d.date, d); }).join('');
       } else if(ui.date){
         var f=S.leaveRoundFor(ui.meId, ui.date);

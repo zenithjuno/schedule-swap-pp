@@ -46,7 +46,7 @@
               '<div class="ent-b">'+(S.isSubOnly(e)?'<b>สอนแทน</b><span class="sub">ไม่มีการสอนคืน</span>'
                 :'<b>สอนคืน <span class="mono">'+h(A.dMid(e.date_back))+' · คาบ '+h(A.pad2(e.per_back))+'</span></b><span class="sub">'+h(e.y_sub||'')+' · ห้อง '+h(e.y_room||e.room_back||'—')+'</span>')+'</div>'+
               '<div class="ent-c">'+note+'</div>'+
-              '<div class="ent-d">'+A.statusSelect(e)+A.editBtn(e)+A.delBtn(e)+'</div></li>';
+              '<div class="ent-d">'+A.statusCtl(e)+A.editBtn(e)+A.delBtn(e)+'</div></li>';
           }).join('')+'</ul></article>';
       }).join('');
       function fchip(k, label){ return '<button class="fchip'+(ls.st===k?' on':'')+'" data-act="lsSt" data-st="'+k+'"'+(ls.st===k?' aria-pressed="true"':' aria-pressed="false"')+'>'+label+' <span class="num">'+cnt[k]+'</span></button>'; }
@@ -112,8 +112,9 @@
       if(!isDraft && !ro){
         var nP=entries.filter(function(e){ return e.status==='เสนอ'; }).length, nW=entries.filter(function(e){ return e.status==='รออนุมัติ'; }).length;
         if(nP||nW) bulk='<div class="draft-acts no-print">'+
-          (nP?'<button class="btn btn-sm" data-act="pvBulk" data-from="เสนอ" data-to="รออนุมัติ">ครูปลายทางตกลงแล้ว → เปลี่ยน '+nP+' รายการเป็น “รออนุมัติ”</button>':'')+
-          (nW?'<button class="btn btn-sm" data-act="pvBulk" data-from="รออนุมัติ" data-to="อนุมัติแล้ว">ได้รับอนุมัติแล้ว → เปลี่ยน '+nW+' รายการเป็น “อนุมัติแล้ว”</button>':'')+'</div>';
+          (nP?'<button class="btn btn-primary" data-act="pvBulk" data-from="เสนอ" data-to="รออนุมัติ">'+icon('check')+'กดเมื่อครูตกลง ('+nP+' รายการ)</button>':'')+
+          (nW?'<button class="btn" data-act="pvBulk" data-from="รออนุมัติ" data-to="อนุมัติแล้ว">'+icon('check')+'กดเมื่ออนุมัติแล้ว ('+nW+' รายการ)</button>':'')+
+          (!nP && me===ui.meId?'<a class="btn btn-primary" href="#plan">ไปทำขั้นต่อไปในแผน</a>':'')+'</div>';
       }
       if(anyDraft) banner+='<div class="draft-strip"><div><strong>ข้อเสนอ — ยังไม่ได้รับอนุมัติ</strong><p>ตารางด้านล่างเป็นตารางจำลองสำหรับใช้คุยตกลงกัน ยังไม่ใช่ตารางสอนจริง</p></div>'+bulk+'</div>';
 
@@ -129,8 +130,8 @@
       var tools='<div class="tools no-print"><div class="seg"><label><input type="radio" name="pvV" value="1" data-chg="pvView"'+(pv.after?' checked':'')+'><span>หลังแลก</span></label>'+
           '<label><input type="radio" name="pvV" value="0" data-chg="pvView"'+(!pv.after?' checked':'')+'><span>ก่อนแลก</span></label></div>'+
         (!isDraft && all.length!==entries.length || pv.past?'<label class="check"><input type="checkbox" data-chg="pvPast"'+(pv.past?' checked':'')+'> รวมรายการที่ผ่านไปแล้ว</label>':'')+
-        '<span class="grow"></span><button class="btn btn-sm" data-act="pvCopy">'+icon('copy')+'คัดลอกข้อความสรุป</button>'+
-        '<button class="btn btn-sm btn-primary" data-act="print">'+icon('print')+'พิมพ์ / บันทึก PDF</button></div>';
+        '<span class="grow"></span><button class="btn" data-act="pvCopy">'+icon('copy')+'คัดลอกข้อความสรุป</button>'+
+        '<button class="btn" data-act="print">'+icon('print')+'พิมพ์ / บันทึก PDF</button></div>';
       var tables=weeks.map(function(w){
         return A.ttWeek(me, w, overlay, {quietEmpty:!pv.after})+(yId?A.ttWeek(yId, w, overlay, {quietEmpty:!pv.after}):'');
       }).join('');
@@ -151,7 +152,7 @@
     var list=packetEntries(r[0]||'', r[1]||'').filter(function(e){ return e.status===from; }), fail=[], done=[];
     list.forEach(function(e){ var x=A.setStatus(e.id, to); if(!x.ok) fail.push(x.error); else done.push({id:e.id, from:from, to:to}); });
     if(fail.length) A.tell('บางรายการเปลี่ยนสถานะไม่ได้', '<p>'+h(fail[0]).replace(/\n/g,'<br>')+'</p>');
-    else A.toastStatus('เปลี่ยน '+list.length+' รายการเป็น “'+to+'” แล้ว', done);
+    else A.toastStatus('เปลี่ยน '+list.length+' รายการเป็น “'+to+'” แล้ว', done, r[0]===ui.meId?{go:'#plan', label:'ไปขั้นต่อไป'}:null);
     A.rerender();
   };
   A.acts.draftSave=function(){

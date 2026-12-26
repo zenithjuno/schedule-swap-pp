@@ -49,7 +49,7 @@
           '<label><input type="radio" name="ttS" value="sim" data-chg="ttScope"'+(tt.scope==='sim'?' checked':'')+'><span>รวมข้อเสนอ (จำลอง)'+(nPending?' <i class="count-dot">'+nPending+'</i>':'')+'</span></label></div>'+
           (rounds.length?'<select class="sel" data-chg="ttRound" aria-label="รอบการลา"><option value="">ทุกสัปดาห์ที่มีการเปลี่ยน</option>'+
             rounds.map(function(r){ return '<option value="'+h(r.id)+'"'+(r.id===tt.roundId?' selected':'')+'>รอบ '+h(A.roundSpan(r))+(r.note?' · '+h(r.note):'')+'</option>'; }).join('')+'</select>':'')+
-          '<span class="grow"></span><button class="btn btn-primary" data-act="print"'+(sel.length?'':' disabled')+'>'+icon('print')+'พิมพ์ / บันทึก PDF</button></div>'+
+          '<span class="grow"></span><button class="btn btn-primary" data-act="print"'+(sel.length?'':' disabled')+'>'+icon('print')+'พิมพ์ตารางนี้ / PDF</button></div>'+
         '<div class="wkchecks"><span class="lab">สัปดาห์</span><div class="wkc-strip">'+weeks.map(function(w){
             var n=changed.indexOf(w)>=0;
             return '<label class="wkc'+(n?' has':'')+(tt.weeks[w]?' on':'')+'"><input type="checkbox" data-chg="ttWeek" data-week="'+w+'"'+(tt.weeks[w]?' checked':'')+'><span class="wkc-d mono">'+h(A.span(w, S.ttAddDays(w,4)))+'</span><span class="wkc-r">'+h([w===cur?'สัปดาห์นี้':'', n?'มีการเปลี่ยน':'ไม่มีการเปลี่ยน'].filter(Boolean).join(' · '))+'</span></label>'; }).join('')+'</div>'+
@@ -57,7 +57,7 @@
         (tt.scope==='approved' && nPending?'<p class="hint">ครูคนนี้มีข้อเสนอที่ยังไม่อนุมัติ '+nPending+' รายการ ซึ่งยังไม่แสดงในตารางนี้ — เลือก “รวมข้อเสนอ (จำลอง)” เพื่อดูตารางก่อนอนุมัติ</p>':'')+
         '</section>';
       var out=sel.length?sel.map(function(w){ return A.ttWeek(tt.tid, w, entries); }).join(''):'<p class="empty">เลือกอย่างน้อยหนึ่งสัปดาห์เพื่อแสดงตารางสอน</p>';
-      return '<header class="page-head no-print"><div><h1>ตารางสอน</h1><p>ตารางรายสัปดาห์หลังปรับตามการแลกคาบ สำหรับใช้งานจริงและแจกครูที่มาสอนแทน</p></div><a class="btn" href="#mine">'+icon('print')+'พิมพ์ตารางของฉัน</a></header>'+
+      return '<header class="page-head no-print"><div><h1>ตารางสอน</h1><p>ตารางรายสัปดาห์หลังปรับตามการแลกคาบ สำหรับใช้งานจริงและแจกครูที่มาสอนแทน</p></div><a class="btn" href="#mine">'+icon('table')+'ตารางหน้าเดียว ติดโต๊ะ / จอมือถือ</a></header>'+
         '<div class="no-print">'+A.auditHTML({collisionsOnly:true})+'</div>'+ctl+A.ttLegend+'<div class="tt-out-wrap">'+out+'</div>';
     }
   };
@@ -122,7 +122,7 @@
         '<p class="hint">ตำแหน่ง กลุ่มสาระ ชื่อผู้ลงนาม และตรา ถูกจำไว้ในเครื่องนี้ (รวมอยู่ในไฟล์สำรอง) · วันที่ทำเอกสารและเหตุผลกรอกใหม่ทุกครั้ง</p></section>'+
     '</div><div class="form-preview">'+
       '<div class="tools no-print fbar"><button class="btn btn-primary" data-act="fmPdf">'+icon('down')+'ดาวน์โหลด PDF</button>'+
-        '<button class="btn btn-primary" data-act="fmDocx">'+icon('down')+'ดาวน์โหลด Word (.docx)</button>'+
+        '<button class="btn" data-act="fmDocx">'+icon('down')+'ดาวน์โหลด Word (.docx)</button>'+
         '<button class="btn" data-act="print">'+icon('print')+'พิมพ์</button><span class="hint" id="formHint"></span></div>'+
       '<div id="formPages" class="fpages"></div></div></div>';
     fm.built=true;

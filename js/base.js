@@ -93,6 +93,11 @@
       A.STATUSES.map(function(s){ return '<option value="'+s+'"'+(s===e.status?' selected':'')+'>'+s+'</option>'; }).join('')+'</select>';
   };
 
+  // the usual next step of an entry as one button beside its status; the list still allows any change
+  var NEXT={'เสนอ':['รออนุมัติ','กดเมื่อครูตกลง'], 'รออนุมัติ':['อนุมัติแล้ว','กดเมื่ออนุมัติแล้ว']};
+  A.nextBtn=function(e){ var n=NEXT[e.status]; return n && !A.readOnly()?'<button class="btn btn-sm" data-act="nextStatus" data-id="'+h(e.id)+'" title="เปลี่ยนสถานะเป็น “'+n[0]+'”">'+n[1]+'</button>':''; };
+  A.statusCtl=function(e){ return '<span class="st-ctl">'+A.statusSelect(e)+A.nextBtn(e)+'</span>'; };
+
   /* ───────── entries ───────── */
   A.live=function(){ return A.log().filter(function(e){ return e && e.status!=='ยกเลิก'; }); };
   A.entryAt=function(me, dateISO, per){
@@ -106,7 +111,7 @@
   A.partnerKey=function(e){ return e.y_id ? e.y_id : '~'+(e.y_name||''); };
   A.packetHref=function(e){ return '#packet/'+encodeURIComponent(e.me_id)+'/'+encodeURIComponent(A.partnerKey(e)); };
   A.delBtn=function(e){ return A.canDelete(e)?'<button class="btn btn-sm btn-ghost" data-act="delEntry" data-id="'+h(e.id)+'" title="ลบรายการ" aria-label="ลบรายการ">'+icon('trash')+'</button>':''; };
-  A.editBtn=function(e){ return A.canEdit(e)?'<button class="btn btn-sm" data-act="editEntry" data-id="'+h(e.id)+'" title="เปลี่ยนครู วันสอนคืน หรือแบบการแลก">'+icon('edit')+'แก้ไข</button>':''; };
+  A.editBtn=function(e){ return A.canEdit(e)?'<button class="btn btn-sm btn-ghost" data-act="editEntry" data-id="'+h(e.id)+'" title="เปลี่ยนครู วันสอนคืน หรือแบบการแลก">'+icon('edit')+'แก้ไข</button>':''; };
   A.partnerLabel=function(e){ return e.y_name||e.y_id||'—'; };
 
   // plain-Thai sentences describing what one entry changes (time swap: each
@@ -619,8 +624,8 @@
 
   /* shared status handlers (used by plan, list and packet views) */
   // list = [{id, from, to}] just changed; an entry that has moved on since is left alone
-  A.toastStatus=function(msg, list){
-    A.toast(msg, {undo:function(){
+  A.toastStatus=function(msg, list, next){
+    A.toast(msg, {go:next&&next.go, label:next&&next.label, undo:function(){
       var bad='';
       list.forEach(function(x){
         var f=S.findLogEntry(x.id), r=(f && f.e.status===x.to)?A.setStatus(x.id, x.from, true):{ok:false, error:'รายการนี้ถูกแก้ต่อไปแล้ว'};
@@ -629,12 +634,19 @@
       if(bad) A.tell('เลิกทำไม่ได้', '<p>'+h(bad).replace(/\n/g,'<br>')+'</p>'); else A.toast('ย้อนกลับแล้ว');
     }});
   };
-  A.chgs.setStatus=function(el){
-    var id=el.getAttribute('data-id'), to=el.value, r=A.setStatus(id, to), f=S.findLogEntry(id);
+  var nextAt=0;
+  A.acts.nextStatus=function(el){
+    var id=el.getAttribute('data-id'), f=S.findLogEntry(id), n=f && NEXT[f.e.status], t=Date.now();
+    if(!n || t-nextAt<700) return;   // a double click must not skip a step: the next button takes this one's place
+    nextAt=t; changeStatus(id, n[0]);
+  };
+  A.chgs.setStatus=function(el){ changeStatus(el.getAttribute('data-id'), el.value); };
+  function changeStatus(id, to){
+    var r=A.setStatus(id, to), f=S.findLogEntry(id);
     if(!r.ok) A.tell('เปลี่ยนสถานะไม่ได้', '<p>'+h(r.error).replace(/\n/g,'<br>')+'</p>');
     else if(r.was && f) A.toastStatus(A.dMid(f.e.date_absent)+' คาบ '+f.e.per_give+' · '+A.partnerLabel(f.e)+' — '+(to==='ยกเลิก'?'ยกเลิกแล้ว':'เปลี่ยนเป็น “'+to+'” แล้ว'), [{id:id, from:r.was, to:to}]);
     A.rerender();
-  };
+  }
   A.acts.delEntry=function(el){
     var id=el.getAttribute('data-id');
     A.ask({title:'ลบรายการนี้?', body:'<p>รายการจะหายไปจากทะเบียนและจากไฟล์สำรองครั้งต่อไป</p>', ok:'ลบ', danger:true}).then(function(y){

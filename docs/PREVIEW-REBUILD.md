@@ -43,6 +43,8 @@ Page weight on first load: about 0.3 MB (was 2.6 MB in one file).
 - Holidays / no-class days (2026-12-23): `semester.holidays = [{date, name}]`, whole weekdays, edited at `#data/hol`; helpers in js/dynamic.js (`S.holidayOn`, `S.holidaysAdd`, `S.holidaysSave`, `S.fixedHolidays`). A holiday is never offered as a give-back, needs no cover, is skipped by leave rounds and by whole-day substitutes, and is refused by `A.commitEntry`; entries already on one show in the red banner. `S.fixedHolidays` knows only holidays with the same date every year, plus weekend substitutes: lunar and special ones are added by hand. The weekly-load score still assumes a normal week. Holidays travel in the user's own backup, not in the school data pack.
 - Plan page (2026-12-23): the period strip is the way to an uncovered period and names the partner of an arranged one; the table below lists only arranged (or unswappable) periods. After a new proposal the toast links to the next open period of the round (`A.nextOpen`) and the page returns to that day (`A.showAt`).
 - Deleting a leave round (2026-12-23, user-reported: entries used to stay behind): the dialog lists every entry of that teacher on the round's dates, cancelled ones too, and offers to delete round + entries or the round alone; taking days out of a round asks the same about those days. `A.removeEntries(ids, roundId)` does it in one save and returns an `undo`. A single entry can be deleted while เสนอ or once ยกเลิก; รออนุมัติ / อนุมัติแล้ว must be cancelled first.
+- One look per control (2026-12-26, user-reported: buttons blended together and the next step was unclear). Solid navy `.btn-primary` = the next thing to do, at most one per page; blue tint `.btn` = another action; blue text `.btn-ghost` = side actions; white with grey border = something to fill in or choose; grey trough with a white tab (`.seg`, `.fchips`) = which view is on. A chosen option is never solid navy, and no status uses blue.
+- Next step (2026-12-26): a round page opens with three steps (หาคนแทน → ตกลงกับครู → ขออนุมัติ) and one button for what to do now (`A.roundStep` in js/plan.js). Beside each status, `A.nextBtn` moves the entry one step (“กดเมื่อครูตกลง”, “กดเมื่ออนุมัติแล้ว”), with undo; a double click moves one step only. The status list still allows any change. The pick page numbers its own steps 1–3.
 - Give-back weeks already past are folded behind a button. `A.rerender` puts keyboard focus back on the same control; date inputs show the พ.ศ. date beside them (`A.beEcho`). `.mono` uses the Thai face with equal-width digits, because IBM Plex Mono has no Thai letters.
 - Every status change (single or bulk) offers “เลิกทำ” in the toast for 10 seconds; it goes through the same conflict check and corrects the approved-since-backup count.
 
@@ -85,6 +87,7 @@ node tests/leave-store.cjs
 node tests/edit-entry.cjs
 node tests/holidays.cjs
 node tests/delete-round.cjs
+node tests/next-step.cjs
 node private/test_ledger_suite.js legacy/index.html
 node tools/serve-preview.cjs      # http://127.0.0.1:8765/  (old app: /legacy/)
 ```

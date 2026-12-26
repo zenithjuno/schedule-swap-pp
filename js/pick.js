@@ -259,13 +259,14 @@
   }
   function cavList(cv){ return cv.length?'<ul class="cav">'+cv.map(function(t){ return '<li>'+icon('warn')+'<span>'+h(t)+'</span></li>'; }).join('')+'</ul>':'<p class="okline">'+icon('check')+'ไม่มีข้อควรระวัง</p>'; }
   // the sticky action footer of the inspector
+  function stepNo(n){ return '<span class="step-n">'+n+'</span>'; }
   function saveBar(ctx, entry, giveAway){
     var ro=A.readOnly(), t=ctx.taken, lock=ro||(t && !A.canEdit(t));
     function same(e){ return !!t && A.sameDeal(e, t); }
     var off=function(e){ return (lock||same(e))?' disabled':''; };
     return (ro?'<p class="insp-foot-note bad">'+h(S.readOnlyText())+'</p>':(lock?'<p class="insp-foot-note bad">รายการนี้ผ่านไปแล้ว แก้ไขไม่ได้</p>':''))+
-      '<div class="insp-foot-row"><button class="btn btn-primary" data-act="candSave"'+off(entry)+'>'+icon('check')+(t?'บันทึกการแก้ไข':'บันทึกเป็นข้อเสนอ')+'</button>'+
-      '<button class="btn" data-act="candSim">'+icon('eye')+'ดูตารางจำลองสองฝ่าย</button></div>'+
+      '<div class="insp-foot-row"><button class="btn btn-primary btn-lg" data-act="candSave"'+off(entry)+'>'+stepNo(pk.mode==='swap'?3:2)+(t?'บันทึกการแก้ไข':'บันทึกเป็นข้อเสนอ')+'</button>'+
+      '<button class="btn" data-act="candSim">'+icon('eye')+'ดูตารางจำลอง</button></div>'+
       (giveAway?'<button class="btn btn-sm btn-ghost insp-ga" data-act="candSave" data-ga="1"'+off(giveAway)+'>บันทึกแบบยกคาบให้ ไม่รับคืน</button>':'')+
       '<p class="insp-foot-note">'+(!t?'บันทึกเป็นสถานะ “เสนอ” เพื่อจองคาบไว้คุยกัน — ยังไม่ใช่การอนุมัติ แก้ไขและยกเลิกได้เสมอ'
         :same(entry)?'นี่คือตัวเลือกที่บันทึกไว้ตอนนี้ — เลือกครู วัน หรือแบบอื่นเพื่อเปลี่ยน'
@@ -274,7 +275,7 @@
   function swapDetail(c, ctx){
     var lines=A.entryLines(swapEntry(c, ctx, false)), cv=caveats(c, ctx), raw=c.seq_row||{};
     return {body:detHead(c.Yname, c.Yid, c._dyn.yWeek, c.SCORE)+
-      '<section class="insp-sec"><h3>วันสอนคืน <span>วัน'+h(c.day2)+' คาบ '+h(c.per2)+'</span></h3>'+weekChips(c, ctx)+'</section>'+
+      '<section class="insp-sec"><h3><b>'+stepNo(2)+'เลือกวันสอนคืน</b> <span>วัน'+h(c.day2)+' คาบ '+h(c.per2)+'</span></h3>'+weekChips(c, ctx)+'</section>'+
       '<section class="insp-sec"><h3>สิ่งที่จะเปลี่ยน</h3>'+changeList(lines)+'</section>'+
       '<section class="insp-sec"><h3>ผลกระทบภาระสอน</h3>'+impactTable(c, ctx)+'</section>'+
       '<section class="insp-sec"><h3>ข้อควรรู้ก่อนตกลง</h3>'+cavList(cv)+'</section>'+
@@ -366,7 +367,7 @@
         ctx.list=cs;
         if(pk.sel===null && cs.length) pk.sel=firstSel(cs);
         var GMIN=+STORE.data.settings.SCORE_COLOR_GREEN_MIN, YMIN=+STORE.data.settings.SCORE_COLOR_YELLOW_MIN;
-        table='<table class="cand-tbl"><thead><tr><th>ครูสอนแทน</th><th>วันสอนคืน</th><th>ภาระวันลา</th><th>ข้อควรรู้</th><th class="num" title="คะแนนจัดอันดับ ไม่ใช่เปอร์เซ็นต์">อันดับ · คะแนน</th></tr></thead><tbody>'+
+        table='<table class="cand-tbl"><thead><tr><th>'+stepNo(1)+'เลือกครูสอนแทน</th><th>วันสอนคืน</th><th>ภาระวันลา</th><th>ข้อควรรู้</th><th class="num" title="คะแนนจัดอันดับ ไม่ใช่เปอร์เซ็นต์">อันดับ · คะแนน</th></tr></thead><tbody>'+
           cs.map(function(c){
             var on=(ckey(c)===pk.sel), band=c.SCORE>=GMIN?'g':(c.SCORE>=YMIN?'y':'r'), y1=c._dyn;
             return '<tr class="'+(on?'on':'')+'" data-act="candSel" data-key="'+h(ckey(c))+'" tabindex="0"'+(on?' aria-selected="true"':'')+'>'+
@@ -389,7 +390,7 @@
         ctx.subs=ss;
         if(pk.sel===null && ss.length) pk.sel=firstSel(ss);
         var GM=+STORE.data.settings.SCORE_COLOR_GREEN_MIN, YM=+STORE.data.settings.SCORE_COLOR_YELLOW_MIN;
-        table='<table class="cand-tbl"><thead><tr><th>ครูที่ว่างคาบนี้</th><th>ภาระวันลา</th><th>สัปดาห์นี้</th><th>ข้อควรรู้</th><th class="num" title="คะแนนจัดอันดับ ไม่ใช่เปอร์เซ็นต์">อันดับ · คะแนน</th></tr></thead><tbody>'+
+        table='<table class="cand-tbl"><thead><tr><th>'+stepNo(1)+'เลือกครูที่ว่างคาบนี้</th><th>ภาระวันลา</th><th>สัปดาห์นี้</th><th>ข้อควรรู้</th><th class="num" title="คะแนนจัดอันดับ ไม่ใช่เปอร์เซ็นต์">อันดับ · คะแนน</th></tr></thead><tbody>'+
           ss.slice(0,120).map(function(s){
             var band=s.SCORE>=GM?'g':(s.SCORE>=YM?'y':'r'), on=ckey(s)===pk.sel;
             return '<tr class="'+(on?'on':'')+'" data-act="candSel" data-key="'+h(ckey(s))+'" tabindex="0"'+(on?' aria-selected="true"':'')+'>'+
